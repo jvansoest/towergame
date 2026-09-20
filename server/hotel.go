@@ -65,8 +65,7 @@ func (w *World) bookRoom(j int) {
 
 // Seconds until a guest's morning checkout.
 func (w *World) untilMorning() float64 {
-	clk := clockFromSimTime(w.simTime)
-	mod := clk.Hour*60 + clk.Minute
+	mod := w.now().MinuteOfDay()
 	target := checkOutAt + rand.Intn(76) - 15
 	delta := (target - mod + minutesPerDay) % minutesPerDay
 	return float64(delta) / gameMinutesPerRealSecond
@@ -125,15 +124,13 @@ func (w *World) releaseGuests() {
 
 // Maids pick a dirty room, walk there, and scrub.
 func (w *World) stepMaids(dt float64) {
-	clk := clockFromSimTime(w.simTime)
-	weekday := isWeekday(clk.Day)
-	mod := clk.Hour*60 + clk.Minute
+	c := w.now()
 	for _, p := range w.sims {
 		if p.prof != profMaid {
 			continue
 		}
 		w.checkJob(p)
-		if !presentNow(p.category, weekday, mod, p.shiftIn, p.shiftOut) {
+		if !p.presentAt(c) {
 			w.dropJob(p)
 			continue
 		}

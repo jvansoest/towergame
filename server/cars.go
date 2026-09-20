@@ -131,8 +131,7 @@ func (w *World) manageCars(mod int) {
 
 // Drives every car along its route.
 func (w *World) stepCars(dt float64) {
-	clk := clockFromSimTime(w.simTime)
-	w.manageCars(clk.Hour*60 + clk.Minute)
+	w.manageCars(w.now().MinuteOfDay())
 	kept := w.vehicles[:0]
 	for _, v := range w.vehicles {
 		if i := w.grid.RoomAt(v.floor, v.col); i < 0 ||

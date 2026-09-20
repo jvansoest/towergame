@@ -55,10 +55,10 @@ func TestRemoveStairOnEitherRow(t *testing.T) {
 		t.Fatalf("stair two: %v", err)
 	}
 
-	if !g.RemoveStairAt(1, 2) { // landing row
+	if _, ok := g.RemoveRunAt(1, 2); !ok { // landing row
 		t.Fatal("landing-row click missed the first stair")
 	}
-	if !g.RemoveStairAt(0, 12) { // foot row
+	if _, ok := g.RemoveRunAt(0, 12); !ok { // foot row
 		t.Fatal("foot-row click missed the second stair")
 	}
 	if len(g.Stairs) != 0 {
@@ -68,7 +68,7 @@ func TestRemoveStairOnEitherRow(t *testing.T) {
 
 func TestPlaceElevator(t *testing.T) {
 	g := NewGrid(40, 20)
-	if _, err := g.PlaceElevator(10, 5); err != nil {
+	if _, _, err := g.PlaceElevator(10, 5); err != nil {
 		t.Fatalf("elevator: %v", err)
 	}
 	// It connects distant floors in one hop.
@@ -85,7 +85,7 @@ func TestExtendElevator(t *testing.T) {
 	g := NewGrid(40, 20)
 	g.PlaceElevator(5, 5)
 	// Clicking the same shaft higher extends it, not a new one.
-	extended, err := g.PlaceElevator(12, 6)
+	_, extended, err := g.PlaceElevator(12, 6)
 	if err != nil {
 		t.Fatalf("extend: %v", err)
 	}

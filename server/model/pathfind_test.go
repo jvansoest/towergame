@@ -44,10 +44,10 @@ func TestPicksNearestElevator(t *testing.T) {
 			g.Built[f][c] = true
 		}
 	}
-	if _, err := g.PlaceElevator(5, 4); err != nil {
+	if _, _, err := g.PlaceElevator(5, 4); err != nil {
 		t.Fatalf("first elevator: %v", err)
 	}
-	if _, err := g.PlaceElevator(5, 50); err != nil {
+	if _, _, err := g.PlaceElevator(5, 50); err != nil {
 		t.Fatalf("second elevator: %v", err)
 	}
 	near := g.Elevators[0].ID // column 4

@@ -35,7 +35,8 @@ type stairStep struct {
 const transferCost = 4.0
 
 // An escalator is easier than stairs.
-const escalatorCost = 1.0
+// Money costs live in the game package.
+const escalatorHop = 1.0
 
 // Floor connections, keyed by the floor they leave from.
 func (g *Grid) floorEdges() map[int][]stairStep {
@@ -45,7 +46,7 @@ func (g *Grid) floorEdges() map[int][]stairStep {
 		lo, hi := s.FootCol(), s.HeadCol()
 		hop := transferCost
 		if s.Escalator {
-			hop = escalatorCost
+			hop = escalatorHop
 		}
 		adj[s.Floor] = append(adj[s.Floor], stairStep{
 			col: lo, exit: hi, from: s.Floor, to: s.Floor + 1,

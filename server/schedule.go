@@ -15,7 +15,7 @@ const (
 )
 
 // The target location for a sim right now.
-func (w *World) goalFor(p *sim, weekday bool, mod int) goal {
+func (w *World) goalFor(p *sim, c Clock) goal {
 	home := goal{true, p.homeF, p.homeC}
 	out := goal{false, p.homeF, p.homeC}
 
@@ -32,7 +32,7 @@ func (w *World) goalFor(p *sim, weekday bool, mod int) goal {
 		}
 		return out
 	}
-	if !presentNow(p.category, weekday, mod, p.shiftIn, p.shiftOut) {
+	if !p.presentAt(c) {
 		return out
 	}
 	// A maid goes where the dirt is.
@@ -41,6 +41,7 @@ func (w *World) goalFor(p *sim, weekday bool, mod int) goal {
 	}
 	// Lunch runs in sittings, not one rush.
 	eat := lunchStart + p.lunchAt
+	mod := c.MinuteOfDay()
 	if p.category == model.CategoryOffice && mod >= eat && mod < eat+lunchLen {
 		if f, c, ok := w.lunchSpot(p); ok {
 			return goal{true, f, c}

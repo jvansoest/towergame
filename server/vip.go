@@ -22,15 +22,15 @@ func (w *World) manageVIP() {
 	if w.tick%visitorEvery != 0 || w.stars < vipMinStars {
 		return
 	}
-	clk := clockFromSimTime(w.simTime)
-	mod := clk.Hour*60 + clk.Minute
-	if mod < vipFrom || mod >= vipTo || w.vipDay == clk.Day || w.vipActive() {
+	c := w.now()
+	mod := c.MinuteOfDay()
+	if mod < vipFrom || mod >= vipTo || w.vipDay == c.Day || w.vipActive() {
 		return
 	}
 	if rand.Float64() > vipChance {
 		return
 	}
-	w.vipDay = clk.Day
+	w.vipDay = c.Day
 	j := w.vipSuite()
 	if j < 0 {
 		w.PostMessage("A VIP wanted a suite, but none was ready.")

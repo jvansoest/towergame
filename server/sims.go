@@ -99,12 +99,22 @@ type sim struct {
 	pause   float64 // seconds left looking at it
 }
 
+// Whether a sim's home seat is in a room.
+func (p *sim) livesIn(r model.Room) bool {
+	return r.Covers(p.homeF, p.homeC)
+}
+
+// Whether a sim's own hours put them here now.
+func (p *sim) presentAt(c Clock) bool {
+	return presentNow(p.category, c.Weekday(), c.MinuteOfDay(), p.shiftIn, p.shiftOut)
+}
+
 // Adds a room's residents, per its capacity.
 func (w *World) addSims(r model.Room) {
 	rt := model.RoomTypes[r.Type]
 	prof := profVisitor // hotel guests are visiting, loosely
 	switch {
-	case r.Type == "security":
+	case r.Type == model.RoomSecurity:
 		prof = profSecurity
 	case rt.Category == model.CategoryOffice:
 		prof = profWorker
@@ -135,9 +145,8 @@ func (w *World) addSims(r model.Room) {
 
 // Schedules and moves every sim.
 func (w *World) stepSims(dt float64) {
-	clk := clockFromSimTime(w.simTime)
-	weekday := isWeekday(clk.Day)
-	mod := clk.Hour*60 + clk.Minute
+	c := w.now()
+	mod := c.MinuteOfDay()
 
 	w.manageVisitors(mod)
 	w.manageGuests(mod)
@@ -146,7 +155,7 @@ func (w *World) stepSims(dt float64) {
 
 	kept := w.sims[:0]
 	for _, p := range w.sims {
-		g := w.goalFor(p, weekday, mod)
+		g := w.goalFor(p, c)
 		w.applyGoal(p, g)
 		w.move(p, dt)
 		// Stress fades everywhere but the elevator queue.

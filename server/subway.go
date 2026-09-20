@@ -53,8 +53,7 @@ func (w *World) stepTrains(dt float64) {
 		w.train = nil
 		return
 	}
-	clk := clockFromSimTime(w.simTime)
-	mod := clk.Hour*60 + clk.Minute
+	mod := w.now().MinuteOfDay()
 	stop := float64(st.Col + model.RoomTypes[st.Type].Width/2)
 	t := w.train
 	if t == nil {

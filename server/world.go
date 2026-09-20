@@ -87,7 +87,7 @@ func (w *World) seed() {
 	// Solid structure for the whole block.
 	for f := 0; f <= top; f++ {
 		for c := left; c < left+band; c++ {
-			g.Built[f][c] = true
+			g.SetBuilt(f, c, true)
 		}
 	}
 
@@ -173,8 +173,10 @@ func (w *World) seed() {
 
 	// Transport sits in front of the rooms.
 	for _, col := range []int{left + 16, left + 40} {
-		g.PlaceElevator(top, col)
-		shaft := g.Elevators[len(g.Elevators)-1].ID
+		shaft, _, err := g.PlaceElevator(top, col)
+		if err != nil {
+			continue
+		}
 		for i := 0; i < 3; i++ {
 			w.addCar(shaft)
 		}
@@ -189,11 +191,9 @@ func (w *World) seed() {
 // Puts sims who are already home at home.
 // Otherwise the whole tower walks in at once.
 func (w *World) settle() {
-	clk := clockFromSimTime(w.simTime)
-	weekday := isWeekday(clk.Day)
-	mod := clk.Hour*60 + clk.Minute
+	c := w.now()
 	for _, p := range w.sims {
-		if !presentNow(p.category, weekday, mod, p.shiftIn, p.shiftOut) {
+		if !p.presentAt(c) {
 			// Away, and not walking out of the door either.
 			p.state = stateOutside
 			p.last = goal{false, p.homeF, p.homeC}
@@ -212,18 +212,17 @@ func (w *World) addCar(shaft model.ShaftID) transport.CarID {
 
 // Adds a car to the shaft at a column.
 func (w *World) AddCar(col int) error {
-	idx := w.grid.ElevatorAt(col)
-	if idx < 0 {
+	e, ok := w.grid.ShaftAt(col)
+	if !ok {
 		return fmt.Errorf("no elevator here")
 	}
-	e := w.grid.Elevators[idx]
 	if len(w.bank.CarsIn(transport.ShaftID(e.ID))) >= transport.MaxPerShaft {
 		return fmt.Errorf("this shaft holds no more cars")
 	}
-	if w.money < elevatorCarCost {
-		return fmt.Errorf("need $%d, have $%d", elevatorCarCost, w.money)
+	if err := w.afford(elevatorCarCost); err != nil {
+		return err
 	}
-	w.money -= elevatorCarCost
+	w.spend(elevatorCarCost)
 	id := w.addCar(e.ID)
 	log.Printf("shaft %d: car %d added (%d cars)", e.ID, id,
 		len(w.bank.CarsIn(transport.ShaftID(e.ID))))
@@ -244,7 +243,7 @@ func (w *World) Step(dt float64) bool {
 	w.stepTrains(dt)
 	w.manageVIP()
 
-	c := clockFromSimTime(w.simTime)
+	c := w.now()
 	if c == w.lastClock {
 		return false
 	}
@@ -270,15 +269,16 @@ func (w *World) Place(typeID string, floor, col int, align model.Alignment) erro
 	if w.stars < rt.Stars {
 		return fmt.Errorf("%s needs %s", rt.Name, starText(rt.Stars))
 	}
-	if w.money < rt.Cost {
-		return fmt.Errorf("need $%d, have $%d", rt.Cost, w.money)
-	}
-	if err := w.grid.Place(typeID, floor, col); err != nil {
+	if err := w.afford(rt.Cost); err != nil {
 		return err
 	}
-	w.grid.Rooms[len(w.grid.Rooms)-1].Alignment = align
-	w.money -= rt.Cost
-	w.addSims(w.grid.Rooms[len(w.grid.Rooms)-1])
+	j, err := w.grid.Place(typeID, floor, col)
+	if err != nil {
+		return err
+	}
+	w.grid.Rooms[j].Alignment = align
+	w.spend(rt.Cost)
+	w.addSims(w.grid.Rooms[j])
 	return nil
 }
 
@@ -297,25 +297,25 @@ func (w *World) SetAlign(floor, col int, align model.Alignment) error {
 
 // Builds one base cell if affordable.
 func (w *World) BuildBase(floor, col int) error {
-	if w.money < baseCost {
-		return fmt.Errorf("need $%d, have $%d", baseCost, w.money)
+	if err := w.afford(baseCost); err != nil {
+		return err
 	}
 	if err := w.grid.BuildBase(floor, col); err != nil {
 		return err
 	}
-	w.money -= baseCost
+	w.spend(baseCost)
 	return nil
 }
 
 // Places a stair if affordable.
 func (w *World) PlaceStair(floor, col int) error {
-	if w.money < stairCost {
-		return fmt.Errorf("need $%d, have $%d", stairCost, w.money)
+	if err := w.afford(stairCost); err != nil {
+		return err
 	}
 	if err := w.grid.PlaceStair(floor, col); err != nil {
 		return err
 	}
-	w.money -= stairCost
+	w.spend(stairCost)
 	return nil
 }
 
@@ -324,13 +324,13 @@ func (w *World) PlaceEscalator(floor, col int) error {
 	if w.stars < escalatorStars {
 		return fmt.Errorf("escalators need %s", starText(escalatorStars))
 	}
-	if w.money < escalatorCost {
-		return fmt.Errorf("need $%d, have $%d", escalatorCost, w.money)
+	if err := w.afford(escalatorCost); err != nil {
+		return err
 	}
 	if err := w.grid.PlaceEscalator(floor, col); err != nil {
 		return err
 	}
-	w.money -= escalatorCost
+	w.spend(escalatorCost)
 	return nil
 }
 
@@ -339,37 +339,36 @@ func (w *World) PlaceRamp(floor, col int) error {
 	if w.stars < rampStars {
 		return fmt.Errorf("car ramps need %s", starText(rampStars))
 	}
-	if w.money < rampCost {
-		return fmt.Errorf("need $%d, have $%d", rampCost, w.money)
+	if err := w.afford(rampCost); err != nil {
+		return err
 	}
 	if err := w.grid.PlaceRamp(floor, col); err != nil {
 		return err
 	}
-	w.money -= rampCost
+	w.spend(rampCost)
 	return nil
 }
 
 // Places or extends an elevator if affordable.
 func (w *World) PlaceElevator(topFloor, col int) error {
 	cost := elevatorCost
-	if idx := w.grid.ElevatorAt(col); idx >= 0 {
-		cur := w.grid.Elevators[idx].Top
+	if e, ok := w.grid.ShaftAt(col); ok {
 		// A click on the shaft itself adds a car.
-		if topFloor <= cur {
+		if topFloor <= e.Top {
 			return w.AddCar(col)
 		}
-		cost = (topFloor - cur) * elevatorFloorCost
+		cost = (topFloor - e.Top) * elevatorFloorCost
 	}
-	if w.money < cost {
-		return fmt.Errorf("need $%d, have $%d", cost, w.money)
+	if err := w.afford(cost); err != nil {
+		return err
 	}
-	extended, err := w.grid.PlaceElevator(topFloor, col)
+	shaft, extended, err := w.grid.PlaceElevator(topFloor, col)
 	if err != nil {
 		return err
 	}
-	w.money -= cost
+	w.spend(cost)
 	if !extended {
-		w.addCar(w.grid.Elevators[len(w.grid.Elevators)-1].ID)
+		w.addCar(shaft)
 	}
 	return nil
 }
@@ -379,24 +378,23 @@ func (w *World) Remove(floor, col int) error {
 	if !w.grid.InRange(floor, col) {
 		return fmt.Errorf("cell out of range")
 	}
-	if r, ok, err := w.grid.RemoveRampAt(floor, col); err != nil {
+	if _, ok, err := w.grid.RemoveRampAt(floor, col); err != nil {
 		return err
 	} else if ok {
-		w.money += rampCost / 2
-		_ = r
+		w.refund(rampCost)
 		return nil
 	}
 	if id, ok := w.grid.RemoveElevatorAt(floor, col); ok {
 		w.bank.RemoveShaft(transport.ShaftID(id))
 		w.dropRidersOf(transport.ShaftID(id))
-		w.money += elevatorCost / 2
+		w.refund(elevatorCost)
 		return nil
 	}
 	if s, ok := w.grid.RemoveRunAt(floor, col); ok {
 		if s.Escalator {
-			w.money += escalatorCost / 2
+			w.refund(escalatorCost)
 		} else {
-			w.money += stairCost / 2
+			w.refund(stairCost)
 		}
 		return nil
 	}
@@ -407,7 +405,7 @@ func (w *World) Remove(floor, col int) error {
 	}
 	if r, ok := w.grid.RemoveRoomAt(floor, col); ok {
 		w.removeSimsOf(r)
-		w.money += model.RoomTypes[r.Type].Cost / 2
+		w.refund(model.RoomTypes[r.Type].Cost)
 		return nil
 	}
 	if !w.grid.IsBuilt(floor, col) {
@@ -429,14 +427,11 @@ func (w *World) Remove(floor, col int) error {
 // Drops each sim whose home was here,
 // residents and drop-in customers alike.
 func (w *World) removeSimsOf(r model.Room) {
-	rt := model.RoomTypes[r.Type]
 	kept := w.sims[:0]
 	for _, p := range w.sims {
-		if p.homeF == r.Floor &&
-			p.homeC >= r.Col && p.homeC < r.Col+rt.Width {
-			continue
+		if !p.livesIn(r) {
+			kept = append(kept, p)
 		}
-		kept = append(kept, p)
 	}
 	w.sims = kept
 }

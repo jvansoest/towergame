@@ -155,9 +155,7 @@ func (w *World) spawnTriad() {
 			break
 		}
 	}
-	clk := clockFromSimTime(w.simTime)
-	mod := clk.Hour*60 + clk.Minute
-	if !isOpen(r, mod) {
+	if !isOpen(r, w.now().MinuteOfDay()) {
 		return // closed for the day
 	}
 	rt := model.RoomTypes[r.Type]

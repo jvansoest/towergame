@@ -17,10 +17,7 @@ func TestElevatorRide(t *testing.T) {
 			g.Built[f][c] = true
 		}
 	}
-	if _, err := g.PlaceElevator(6, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 6, 20)
 
 	p := &sim{id: 1, category: model.CategoryOffice, homeF: 6, homeC: 27, state: stateOutside}
 	w.sims = []*sim{p}
@@ -108,10 +105,7 @@ func TestRidersSpread(t *testing.T) {
 	for c := 18; c <= 24; c++ {
 		g.Built[0][c] = true
 	}
-	if _, err := g.PlaceElevator(3, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 3, 20)
 	shaft := transport.ShaftID(g.Elevators[len(g.Elevators)-1].ID)
 	setCarFloor(w, shaft, 1.5)
 
@@ -154,10 +148,7 @@ func TestBoardingWalksIn(t *testing.T) {
 			g.Built[f][c] = true
 		}
 	}
-	if _, err := g.PlaceElevator(6, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 6, 20)
 
 	// A queue, so later boarders start far from the car.
 	for i := 0; i < transport.Capacity; i++ {
@@ -205,10 +196,7 @@ func TestQueueBoardsInOrder(t *testing.T) {
 	for c := 18; c <= 24; c++ {
 		g.Built[0][c] = true
 	}
-	if _, err := g.PlaceElevator(3, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 3, 20)
 	shaft := transport.ShaftID(g.Elevators[len(g.Elevators)-1].ID)
 
 	// Shortest wait first, so list order fights queue order.
@@ -243,10 +231,7 @@ func TestCarCapacityLimit(t *testing.T) {
 	for c := 18; c <= 24; c++ {
 		g.Built[0][c] = true
 	}
-	if _, err := g.PlaceElevator(3, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 3, 20)
 	shaft := transport.ShaftID(g.Elevators[len(g.Elevators)-1].ID)
 
 	for i := 0; i < transport.Capacity+2; i++ {
@@ -281,10 +266,7 @@ func TestAlightsOnlyWhenLevel(t *testing.T) {
 			g.Built[f][c] = true
 		}
 	}
-	if _, err := g.PlaceElevator(6, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 6, 20)
 	shaft := transport.ShaftID(g.Elevators[len(g.Elevators)-1].ID)
 
 	for i := 0; i < 3; i++ {
@@ -331,10 +313,7 @@ func TestRiderSlotIsFixed(t *testing.T) {
 			g.Built[f][c] = true
 		}
 	}
-	if _, err := g.PlaceElevator(6, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 6, 20)
 
 	// Different floors, so riders alight one at a time.
 	for i := 0; i < 3; i++ {
@@ -380,10 +359,7 @@ func TestRemoveRoomFreesCarPlace(t *testing.T) {
 	if err := w.Place("office", 1, 0, model.AlignNeutral); err != nil {
 		t.Fatalf("place: %v", err)
 	}
-	if _, err := g.PlaceElevator(1, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 1, 20)
 	shaft := transport.ShaftID(g.Elevators[len(g.Elevators)-1].ID)
 
 	// Every occupant is mid-board, holding a place.
@@ -415,10 +391,7 @@ func TestGoalChangeFreesCarPlace(t *testing.T) {
 			g.Built[f][c] = true
 		}
 	}
-	if _, err := g.PlaceElevator(3, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 3, 20)
 	shaft := transport.ShaftID(g.Elevators[len(g.Elevators)-1].ID)
 
 	// Riders whose goal is about to change under them.
@@ -467,16 +440,8 @@ func TestDispatchAvoidsBusyCar(t *testing.T) {
 		}
 	}
 	// Two shafts, the near one at 24, the far one at 34.
-	if _, err := g.PlaceElevator(5, 24); err != nil {
-		t.Fatalf("near elevator: %v", err)
-	}
-	if _, err := g.PlaceElevator(5, 34); err != nil {
-		t.Fatalf("far elevator: %v", err)
-	}
-	near := transport.ShaftID(g.Elevators[0].ID)
-	far := transport.ShaftID(g.Elevators[1].ID)
-	w.addCar(g.Elevators[0].ID)
-	w.addCar(g.Elevators[1].ID)
+	near := transport.ShaftID(addShaft(t, w, 5, 24))
+	far := transport.ShaftID(addShaft(t, w, 5, 34))
 
 	// Both idle: the near shaft wins.
 	if got := chosenShaft(t, w, 0, 26, 5, 26); got != near {
@@ -515,10 +480,7 @@ func TestPicksUpOnTheWay(t *testing.T) {
 			g.Built[f][c] = true
 		}
 	}
-	if _, err := g.PlaceElevator(8, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 8, 20)
 	shaft := transport.ShaftID(g.Elevators[len(g.Elevators)-1].ID)
 	car := carIDOf(w, shaft)
 
@@ -558,10 +520,7 @@ func TestFullCarPassesBy(t *testing.T) {
 			g.Built[f][c] = true
 		}
 	}
-	if _, err := g.PlaceElevator(8, 20); err != nil {
-		t.Fatalf("elevator: %v", err)
-	}
-	w.addCar(g.Elevators[len(g.Elevators)-1].ID)
+	addShaft(t, w, 8, 20)
 	shaft := transport.ShaftID(g.Elevators[len(g.Elevators)-1].ID)
 	car := carIDOf(w, shaft)
 

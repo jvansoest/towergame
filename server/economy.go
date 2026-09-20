@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"math"
 
@@ -10,7 +11,7 @@ import (
 
 // Income and costs. A quarter is one game week.
 const (
-	quarterDays      = 3
+	quarterDays      = weekDays // a quarter is one game week
 	upkeepShare      = 20   // room upkeep: 1/20 of cost
 	carUpkeep        = 1500 // per elevator car
 	shaftFloorUpkeep = 250  // per floor a shaft serves
@@ -30,24 +31,41 @@ type ledger struct {
 	upkeep int
 }
 
+// Whether the budget covers a price.
+func (w *World) afford(price int) error {
+	if w.money < price {
+		return fmt.Errorf("need $%d, have $%d", price, w.money)
+	}
+	return nil
+}
+
+// Pays for building work.
+func (w *World) spend(price int) { w.money -= price }
+
+// Demolition pays half the price back.
+func (w *World) refund(price int) { w.money += price / 2 }
+
+// Takes money in, and books where it came from.
+func (w *World) earn(into *int, n int) {
+	w.money += n
+	*into += n
+}
+
 // Pays for a customer who has just arrived.
 func (w *World) sell(p *sim) {
 	j := w.grid.RoomAt(p.homeF, p.homeC)
 	if j < 0 {
 		return
 	}
-	sale := model.RoomTypes[w.grid.Rooms[j].Type].Sale
-	w.money += sale
-	w.books.sales += sale
+	w.earn(&w.books.sales, model.RoomTypes[w.grid.Rooms[j].Type].Sale)
 }
 
 // How much of its lease a room pays. Tenants who
 // waited too long for the elevator pay less.
 func (w *World) leaseShare(r model.Room) float64 {
-	rt := model.RoomTypes[r.Type]
 	worst := 0.0
 	for _, p := range w.sims {
-		if p.homeF == r.Floor && p.homeC >= r.Col && p.homeC < r.Col+rt.Width {
+		if p.livesIn(r) {
 			worst = math.Max(worst, p.peak)
 		}
 	}
@@ -89,10 +107,13 @@ func (w *World) closeQuarter() {
 		}
 	}
 	w.books.upkeep = w.upkeep()
+	// Rent, sales, and events were paid as they happened.
+	// Only leases less upkeep settles now.
 	net := w.books.leases - w.books.upkeep
 	w.money += net
+	total := net + w.books.hotel + w.books.sales + w.books.events
 	w.quarter++
-	w.profitable = net+w.books.hotel+w.books.sales+w.books.events > 0
+	w.profitable = total > 0
 	w.report = &Report{
 		Type:    "report",
 		Quarter: w.quarter,
@@ -101,7 +122,7 @@ func (w *World) closeQuarter() {
 		Leases:  w.books.leases,
 		Events:  w.books.events,
 		Upkeep:  w.books.upkeep,
-		Net:     net + w.books.hotel + w.books.sales + w.books.events,
+		Net:     total,
 		Money:   w.money,
 	}
 	log.Printf("quarter %d: net $%d, money $%d", w.quarter, w.report.Net, w.money)

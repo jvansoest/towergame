@@ -39,16 +39,14 @@ func NewGrid(width, floors int) *Grid {
 	}
 }
 
-func (g *Grid) inRange(floor, col int) bool {
+// Whether a cell is on the grid, above or below ground.
+func (g *Grid) InRange(floor, col int) bool {
 	return floor >= -Basement && floor < g.Floors && col >= 0 && col < g.Width
 }
 
-// Whether a cell is on the grid, above or below ground.
-func (g *Grid) InRange(floor, col int) bool { return g.inRange(floor, col) }
-
 // Whether a cell has base structure. Off the grid: no.
 func (g *Grid) IsBuilt(floor, col int) bool {
-	if !g.inRange(floor, col) {
+	if !g.InRange(floor, col) {
 		return false
 	}
 	if floor < 0 {
@@ -58,9 +56,7 @@ func (g *Grid) IsBuilt(floor, col int) bool {
 }
 
 // Sets a cell built or not; the caller checks the rules.
-func (g *Grid) SetBuilt(floor, col int, v bool) { g.setBuilt(floor, col, v) }
-
-func (g *Grid) setBuilt(floor, col int, v bool) {
+func (g *Grid) SetBuilt(floor, col int, v bool) {
 	if floor < 0 {
 		g.Below[-floor-1][col] = v
 		return
@@ -78,12 +74,12 @@ func (g *Grid) supported(floor, col int) bool {
 	case floor < 0:
 		return g.IsBuilt(floor+1, col)
 	}
-	return g.Built[floor-1][col]
+	return g.IsBuilt(floor-1, col)
 }
 
 // Builds one base cell.
 func (g *Grid) BuildBase(floor, col int) error {
-	if !g.inRange(floor, col) {
+	if !g.InRange(floor, col) {
 		return fmt.Errorf("cell (%d,%d) out of range", floor, col)
 	}
 	if g.IsBuilt(floor, col) {
@@ -92,7 +88,7 @@ func (g *Grid) BuildBase(floor, col int) error {
 	if !g.supported(floor, col) {
 		return fmt.Errorf("no support below (%d,%d)", floor, col)
 	}
-	g.setBuilt(floor, col, true)
+	g.SetBuilt(floor, col, true)
 	return nil
 }
 
@@ -146,30 +142,29 @@ func (g *Grid) CanPlace(typeID string, floor, col int) error {
 	return nil
 }
 
-// Places a room and its base.
+// Places a room and its base. Reports its index,
+// so the caller can finish what it built.
 // A new room starts politically neutral.
-func (g *Grid) Place(typeID string, floor, col int) error {
+func (g *Grid) Place(typeID string, floor, col int) (int, error) {
 	if err := g.CanPlace(typeID, floor, col); err != nil {
-		return err
+		return -1, err
 	}
 	rt := RoomTypes[typeID]
 	for f := floor; f < floor+rt.Height; f++ {
 		for c := col; c < col+rt.Width; c++ {
-			g.setBuilt(f, c, true)
+			g.SetBuilt(f, c, true)
 		}
 	}
 	g.Rooms = append(g.Rooms, Room{
 		Type: typeID, Floor: floor, Col: col, Alignment: AlignNeutral,
 	})
-	return nil
+	return len(g.Rooms) - 1, nil
 }
 
 // Index of the room at a cell, or -1.
 func (g *Grid) RoomAt(floor, col int) int {
 	for i := range g.Rooms {
-		r := g.Rooms[i]
-		rt := RoomTypes[r.Type]
-		if col >= r.Col && col < r.Col+rt.Width && floor >= r.Floor && floor < r.Floor+rt.Height {
+		if g.Rooms[i].Covers(floor, col) {
 			return i
 		}
 	}

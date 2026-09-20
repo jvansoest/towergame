@@ -29,10 +29,10 @@ func TestParkingUndergroundOnly(t *testing.T) {
 		g.SetBuilt(-1, c, true)
 		g.Built[0][c] = true
 	}
-	if err := g.Place("parking", 0, 0); err == nil {
+	if _, err := g.Place("parking", 0, 0); err == nil {
 		t.Fatal("parking was built above ground")
 	}
-	if err := g.Place("parking", -1, 0); err != nil {
+	if _, err := g.Place("parking", -1, 0); err != nil {
 		t.Fatalf("parking underground: %v", err)
 	}
 	if rt := RoomTypes["parking"]; rt.Width != 2 {
@@ -86,10 +86,10 @@ func TestRampBlocksRooms(t *testing.T) {
 	if err := g.PlaceRamp(-1, 4); err != nil {
 		t.Fatal(err)
 	}
-	if err := g.Place("parking", -1, 6); err == nil {
+	if _, err := g.Place("parking", -1, 6); err == nil {
 		t.Fatal("a parking room was built on the ramp")
 	}
-	if err := g.Place("parking", -1, 14); err != nil {
+	if _, err := g.Place("parking", -1, 14); err != nil {
 		t.Fatalf("parking beside the ramp: %v", err)
 	}
 }

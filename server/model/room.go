@@ -49,28 +49,45 @@ type RoomType struct {
 	Late        bool     `json:"late,omitempty"`        // open into the night
 }
 
-// SimTower-style sizes, tunable.
+// Room types the rest of the server names directly.
+// Every other type is reached by its category.
+const (
+	RoomSecurity = "security"
+	RoomMedical  = "medical"
+	RoomSuite    = "hotel_suite"
+)
+
+// SimTower-style sizes, tunable. The map key is
+// the ID; init fills the field from it.
 var RoomTypes = map[string]RoomType{
-	"lobby":             {ID: "lobby", Name: "Lobby", Width: 1, Height: 1, Cost: 5000, Category: CategoryLobby, Habit: HabitStand},
-	"office":            {ID: "office", Name: "Office", Width: 9, Height: 1, Cost: 40000, Capacity: 6, Category: CategoryOffice, Seats: 6, Habit: HabitSit, Lease: 9000},
-	"condo":             {ID: "condo", Name: "Condominium", Width: 5, Height: 1, Cost: 80000, Capacity: 3, Category: CategoryResidential, Seats: 3, Habit: HabitSit, Lease: 12000},
-	"hotel_single":      {ID: "hotel_single", Name: "Single Room", Width: 3, Height: 1, Cost: 20000, Capacity: 1, Category: CategoryHotel, Seats: 1, Habit: HabitSit, Rent: 3000},
-	"hotel_suite":       {ID: "hotel_suite", Name: "Suite", Width: 10, Height: 1, Cost: 100000, Capacity: 3, Category: CategoryHotel, Seats: 3, Habit: HabitSit, Rent: 8000, Stars: 2},
-	"shop":              {ID: "shop", Name: "Shop", Width: 12, Height: 1, Cost: 100000, Category: CategoryRetail, Habit: HabitBrowse, Sale: 150},
-	"fastfood":          {ID: "fastfood", Name: "Fast Food", Width: 16, Height: 1, Cost: 100000, Category: CategoryFood, Seats: 6, Habit: HabitSit, Noise: 1, Sale: 100},
-	"icecream":          {ID: "icecream", Name: "Ice Cream Parlour", Width: 3, Height: 1, Cost: 80000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 70, Stars: 2},
-	"izakaya":           {ID: "izakaya", Name: "Izakaya", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 3, Late: true, Sale: 250, Stars: 3},
-	"burger":            {ID: "burger", Name: "Burger Joint", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 90, Stars: 2},
-	"pizza":             {ID: "pizza", Name: "Pizza Place", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 110, Stars: 2},
-	"noodle":            {ID: "noodle", Name: "Noodle Bar", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 90, Stars: 2},
-	"housekeeping":      {ID: "housekeeping", Name: "Housekeeping", Width: 6, Height: 1, Cost: 50000, Capacity: 2, Category: CategoryService, Habit: HabitStand, Stars: 2},
-	"medical":           {ID: "medical", Name: "Medical Centre", Width: 6, Height: 1, Cost: 400000, Capacity: 2, Category: CategoryMedical, Habit: HabitBrowse, Sale: 400, Stars: 4},
-	"parking":           {ID: "parking", Name: "Parking", Width: 2, Height: 1, Cost: 20000, Category: CategoryParking, Habit: HabitStand, Slots: 2, Underground: true, Stars: 2},
-	"subway":            {ID: "subway", Name: "Subway Station", Width: 14, Height: 2, Cost: 400000, Category: CategoryTransit, Habit: HabitStand, Underground: true, Deepest: true, Unique: true, Stars: 4},
-	"restaurant":        {ID: "restaurant", Name: "Restaurant", Width: 18, Height: 1, Cost: 200000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Noise: 1, Sale: 300, Stars: 2},
-	"restaurant_indian": {ID: "restaurant_indian", Name: "Indian Restaurant", Width: 18, Height: 1, Cost: 200000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Noise: 1, Sale: 300, Stars: 3},
-	"restaurant_french": {ID: "restaurant_french", Name: "French Restaurant", Width: 18, Height: 1, Cost: 200000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Noise: 1, Sale: 350, Stars: 3},
-	"security":          {ID: "security", Name: "Security Office", Width: 5, Height: 1, Cost: 60000, Category: CategoryOffice, Capacity: 4, Seats: 4, Habit: HabitSit, Stars: 3},
+	"lobby":             {Name: "Lobby", Width: 1, Height: 1, Cost: 5000, Category: CategoryLobby, Habit: HabitStand},
+	"office":            {Name: "Office", Width: 9, Height: 1, Cost: 40000, Capacity: 6, Category: CategoryOffice, Seats: 6, Habit: HabitSit, Lease: 9000},
+	"condo":             {Name: "Condominium", Width: 5, Height: 1, Cost: 80000, Capacity: 3, Category: CategoryResidential, Seats: 3, Habit: HabitSit, Lease: 12000},
+	"hotel_single":      {Name: "Single Room", Width: 3, Height: 1, Cost: 20000, Capacity: 1, Category: CategoryHotel, Seats: 1, Habit: HabitSit, Rent: 3000},
+	"hotel_suite":       {Name: "Suite", Width: 10, Height: 1, Cost: 100000, Capacity: 3, Category: CategoryHotel, Seats: 3, Habit: HabitSit, Rent: 8000, Stars: 2},
+	"shop":              {Name: "Shop", Width: 12, Height: 1, Cost: 100000, Category: CategoryRetail, Habit: HabitBrowse, Sale: 150},
+	"fastfood":          {Name: "Fast Food", Width: 16, Height: 1, Cost: 100000, Category: CategoryFood, Seats: 6, Habit: HabitSit, Noise: 1, Sale: 100},
+	"icecream":          {Name: "Ice Cream Parlour", Width: 3, Height: 1, Cost: 80000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 70, Stars: 2},
+	"izakaya":           {Name: "Izakaya", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 3, Late: true, Sale: 250, Stars: 3},
+	"burger":            {Name: "Burger Joint", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 90, Stars: 2},
+	"pizza":             {Name: "Pizza Place", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 110, Stars: 2},
+	"noodle":            {Name: "Noodle Bar", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 90, Stars: 2},
+	"housekeeping":      {Name: "Housekeeping", Width: 6, Height: 1, Cost: 50000, Capacity: 2, Category: CategoryService, Habit: HabitStand, Stars: 2},
+	"medical":           {Name: "Medical Centre", Width: 6, Height: 1, Cost: 400000, Capacity: 2, Category: CategoryMedical, Habit: HabitBrowse, Sale: 400, Stars: 4},
+	"parking":           {Name: "Parking", Width: 2, Height: 1, Cost: 20000, Category: CategoryParking, Habit: HabitStand, Slots: 2, Underground: true, Stars: 2},
+	"subway":            {Name: "Subway Station", Width: 14, Height: 2, Cost: 400000, Category: CategoryTransit, Habit: HabitStand, Underground: true, Deepest: true, Unique: true, Stars: 4},
+	"restaurant":        {Name: "Restaurant", Width: 18, Height: 1, Cost: 200000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Noise: 1, Sale: 300, Stars: 2},
+	"restaurant_indian": {Name: "Indian Restaurant", Width: 18, Height: 1, Cost: 200000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Noise: 1, Sale: 300, Stars: 3},
+	"restaurant_french": {Name: "French Restaurant", Width: 18, Height: 1, Cost: 200000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Noise: 1, Sale: 350, Stars: 3},
+	"security":          {Name: "Security Office", Width: 5, Height: 1, Cost: 60000, Category: CategoryOffice, Capacity: 4, Seats: 4, Habit: HabitSit, Stars: 3},
+}
+
+// Names each type after its key, so an ID is written once.
+func init() {
+	for id, rt := range RoomTypes {
+		rt.ID = id
+		RoomTypes[id] = rt
+	}
 }
 
 // A room's political leaning.
@@ -103,6 +120,13 @@ type Room struct {
 	Used    bool `json:"-"` // a guest has slept here
 	Dirty   bool `json:"-"` // needs housekeeping
 	Cleaner int  `json:"-"` // maid sim on the way
+}
+
+// Whether a room's box holds a cell.
+func (r Room) Covers(floor, col int) bool {
+	rt := RoomTypes[r.Type]
+	return col >= r.Col && col < r.Col+rt.Width &&
+		floor >= r.Floor && floor < r.Floor+rt.Height
 }
 
 // Column of one seat, spread left to right.

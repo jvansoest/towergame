@@ -66,7 +66,7 @@ func (g *Grid) placeRun(floor, col int, escalator bool) error {
 	}
 	for f := floor; f < floor+StairHeight; f++ {
 		for c := col; c < col+StairWidth; c++ {
-			g.setBuilt(f, c, true)
+			g.SetBuilt(f, c, true)
 		}
 	}
 	g.Stairs = append(g.Stairs, Stair{Floor: floor, Col: col, Escalator: escalator})
@@ -93,8 +93,17 @@ func (e Elevator) CenterCol() float64 {
 	return float64(e.Col) + float64(ElevatorWidth)/2 - 0.5
 }
 
+// The shaft covering a column, if any. Callers
+// work from this, never from an index.
+func (g *Grid) ShaftAt(col int) (Elevator, bool) {
+	if i := g.elevatorAt(col); i >= 0 {
+		return g.Elevators[i], true
+	}
+	return Elevator{}, false
+}
+
 // Index of the elevator covering a column, or -1.
-func (g *Grid) ElevatorAt(col int) int {
+func (g *Grid) elevatorAt(col int) int {
 	for i := range g.Elevators {
 		e := g.Elevators[i]
 		if col >= e.Col && col < e.Col+ElevatorWidth {
@@ -114,40 +123,41 @@ func (g *Grid) Shaft(id ShaftID) (Elevator, bool) {
 	return Elevator{}, false
 }
 
-// Places or extends an elevator to topFloor. Reports extension.
-func (g *Grid) PlaceElevator(topFloor, col int) (bool, error) {
+// Places or extends an elevator to topFloor.
+// Reports the shaft, and whether it grew an old one.
+func (g *Grid) PlaceElevator(topFloor, col int) (ShaftID, bool, error) {
 	top := topFloor
 	if top < 1 {
 		top = 1
 	}
 	if top >= g.Floors {
-		return false, fmt.Errorf("elevator too tall")
+		return 0, false, fmt.Errorf("elevator too tall")
 	}
 	if col < 0 || col+ElevatorWidth > g.Width {
-		return false, fmt.Errorf("column %d out of range", col)
+		return 0, false, fmt.Errorf("column %d out of range", col)
 	}
 
 	// Extend an existing shaft at this column.
-	if idx := g.ElevatorAt(col); idx >= 0 {
+	if idx := g.elevatorAt(col); idx >= 0 {
 		e := &g.Elevators[idx]
 		if top <= e.Top {
-			return false, fmt.Errorf("elevator already reaches floor %d", e.Top)
+			return e.ID, false, fmt.Errorf("elevator already reaches floor %d", e.Top)
 		}
 		g.buildColumn(e.Col, e.Top+1, top)
 		e.Top = top
-		return true, nil
+		return e.ID, true, nil
 	}
 
 	h := top + 1 // floors 0..top
 	// Elevators sit in front of rooms, so rooms behind them are allowed.
 	for _, s := range g.Stairs {
 		if overlaps(col, ElevatorWidth, 0, h, s.Col, StairWidth, s.Floor, StairRise) {
-			return false, fmt.Errorf("overlaps a stair")
+			return 0, false, fmt.Errorf("overlaps a stair")
 		}
 	}
 	for _, e := range g.Elevators {
 		if overlaps(col, ElevatorWidth, 0, h, e.Col, ElevatorWidth, e.Bottom, e.Top-e.Bottom+1) {
-			return false, fmt.Errorf("overlaps an elevator")
+			return 0, false, fmt.Errorf("overlaps an elevator")
 		}
 	}
 	g.buildColumn(col, 0, top)
@@ -155,14 +165,14 @@ func (g *Grid) PlaceElevator(topFloor, col int) (bool, error) {
 	g.Elevators = append(g.Elevators, Elevator{
 		ID: g.nextShaft, Bottom: 0, Top: top, Col: col,
 	})
-	return false, nil
+	return g.nextShaft, false, nil
 }
 
 // Marks the shaft cells built between two floors.
 func (g *Grid) buildColumn(col, from, to int) {
 	for f := from; f <= to; f++ {
 		for c := col; c < col+ElevatorWidth; c++ {
-			g.Built[f][c] = true
+			g.SetBuilt(f, c, true)
 		}
 	}
 }
@@ -201,14 +211,8 @@ func (g *Grid) RemoveElevatorAt(floor, col int) (ShaftID, bool) {
 	return 0, false
 }
 
-// Removes the stair covering a cell, so
-// either row of the run counts as a hit.
-func (g *Grid) RemoveStairAt(floor, col int) bool {
-	_, ok := g.RemoveRunAt(floor, col)
-	return ok
-}
-
-// Same, but says which run went.
+// Removes the run covering a cell, so either
+// row of it counts as a hit. Says which went.
 func (g *Grid) RemoveRunAt(floor, col int) (Stair, bool) {
 	for i := range g.Stairs {
 		s := g.Stairs[i]

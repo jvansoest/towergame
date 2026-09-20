@@ -75,7 +75,7 @@ func TestCustomersGiveUpTravelling(t *testing.T) {
 
 	// Past the patience, they head back out.
 	w.simTime += visitPatience + 1
-	if g := w.goalFor(p, true, 12*60); g.present {
+	if g := w.goalFor(p, w.now()); g.present {
 		t.Fatal("customer still heading for an unreachable shop")
 	}
 }
