@@ -174,7 +174,7 @@ export default function Tower({ grid }: { grid: GridView }) {
         const y = (r.floor + 0.5) * CELL_H;
         return (
           <group key={`rp${i}`} position={[x, y, 0]}>
-            <RampModel width={r.width * CELL_W} downRight={r.downRight} />
+            <RampModel width={r.width * CELL_W} />
             {hover?.kind === "ramp" && hover.key === `${r.floor},${r.col}` && (
               <Glow
                 width={r.width * CELL_W}
@@ -255,7 +255,7 @@ export default function Tower({ grid }: { grid: GridView }) {
                 roomLeft={sharedL}
                 roomRight={sharedR}
                 variant={variantOf(r.floor, r.col)}
-                dirty={r.dirty}
+                dirty={r.dirty || (r.trash ?? 0) >= 60}
               />
               {hover?.kind === "room" &&
                 hover.key === `${r.floor},${r.col}` && (

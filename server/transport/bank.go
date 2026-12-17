@@ -72,8 +72,6 @@ func (b *Bank) RemoveShaft(shaft ShaftID) {
 	b.cars = kept
 }
 
-func (b *Bank) Len() int { return len(b.cars) }
-
 // Every car, copied so callers cannot steer.
 func (b *Bank) Cars() []Car {
 	return append([]Car(nil), b.cars...)

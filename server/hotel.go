@@ -47,19 +47,7 @@ func (w *World) bookRoom(j int) {
 	rt := model.RoomTypes[r.Type]
 	r.Booked = true
 	for i := 0; i < rt.Capacity; i++ {
-		w.nextID++
-		w.sims = append(w.sims, &sim{
-			id:        w.nextID,
-			category:  rt.Category,
-			prof:      profVisitor,
-			pace:      1,
-			homeF:     r.Floor,
-			homeC:     model.SeatCol(*r, i),
-			spot:      i,
-			transient: true,
-			state:     stateOutside,
-			bornAt:    w.simTime,
-		})
+		w.addCustomer(rt.Category, r.Floor, model.SeatCol(*r, i), i)
 	}
 }
 
@@ -96,9 +84,7 @@ func (w *World) checkOut(p *sim) {
 	}
 	if j := w.grid.RoomAt(p.homeF, p.homeC); j >= 0 {
 		rt := model.RoomTypes[w.grid.Rooms[j].Type]
-		pay := rt.Rent / max(rt.Capacity, 1)
-		w.money += pay
-		w.books.hotel += pay
+		w.earn(&w.books.hotel, rt.Rent/max(rt.Capacity, 1))
 	}
 }
 
@@ -146,6 +132,10 @@ func (w *World) stepMaids(dt float64) {
 		if p.cleanLeft <= 0 {
 			w.grid.Rooms[j].Dirty = false
 			w.grid.Rooms[j].Cleaner = 0
+			// Cleansing fills her housekeeping bin.
+			if k := w.grid.RoomAt(p.homeF, p.homeC); k >= 0 {
+				w.grid.Rooms[k].Trash += trashPerClean
+			}
 			p.job = goal{}
 		}
 	}
@@ -185,6 +175,11 @@ func (w *World) dropJob(p *sim) {
 
 // Takes the nearest dirty room nobody else has.
 func (w *World) claimRoom(p *sim) {
+	// A full bin suspends new work.
+	if k := w.grid.RoomAt(p.homeF, p.homeC); k >= 0 &&
+		w.grid.Rooms[k].Trash >= trashFull {
+		return
+	}
 	best, bestCost := -1, 0
 	for j, r := range w.grid.Rooms {
 		if !r.Dirty || r.Booked || (r.Cleaner != 0 && w.simAlive(r.Cleaner)) {

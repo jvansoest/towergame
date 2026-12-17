@@ -25,6 +25,13 @@ func TestPathUpStairs(t *testing.T) {
 	for c := 0; c < 40; c++ {
 		g.BuildBase(0, c) // ground floor to support upper stairs
 	}
+	for c := 10; c < 14; c++ {
+		g.BuildBase(1, c)
+	}
+	for c := 20; c < 24; c++ {
+		g.BuildBase(1, c)
+		g.BuildBase(2, c)
+	}
 	g.PlaceStair(0, 10) // connects floor 0 and 1
 	g.PlaceStair(1, 20) // connects floor 1 and 2
 	wp, ok := g.Path(0, 0, 2, 30)

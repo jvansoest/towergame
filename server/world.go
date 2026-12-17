@@ -105,9 +105,12 @@ func (w *World) seed() {
 	for c := left; c < left+band; c += 5 {
 		g.Place("condo", 2, c)
 	}
-	for c := left; c < left+48; c += 12 {
+	for c := left; c < left+24; c += 12 {
 		g.Place("shop", 3, c)
 	}
+	// The casino anchors the shopping floor.
+	g.Place("casino", 3, left+24)
+	g.Place("shop", 3, left+36)
 	for i, t := range []string{"burger", "pizza", "noodle", "burger"} {
 		g.Place(t, 3, left+48+i*3)
 	}
@@ -132,7 +135,7 @@ func (w *World) seed() {
 
 	// A basement garage: a two-run ramp on the left, opening
 	// on the street, parking rooms along both floors.
-	for c := left - 18; c < left+30; c++ {
+	for c := left - 18; c < left+34; c++ {
 		g.SetBuilt(-1, c, true)
 	}
 	for c := left - 18; c < left-2; c++ {
@@ -165,6 +168,10 @@ func (w *World) seed() {
 	for i, t := range []string{"burger", "pizza", "noodle", "burger"} {
 		g.Place(t, -4, left+34+i*3)
 	}
+	// The bins the wing's diners fill. The subway above
+	// spans through left+47 on the lowest floor.
+	g.Place("garbage", -4, left+46)
+	g.Place("garbage", -5, left+48)
 
 	// Escalators link the lowest floors.
 	for f := 0; f < 3; f++ {
@@ -237,6 +244,7 @@ func (w *World) Step(dt float64) bool {
 	w.recountRiders()
 	w.stepElevators(dt)
 	w.stepSims(dt)
+	w.refreshLights()
 	w.manageTriads()
 	w.updateStars()
 	w.stepCars(dt)
@@ -279,6 +287,7 @@ func (w *World) Place(typeID string, floor, col int, align model.Alignment) erro
 	w.grid.Rooms[j].Alignment = align
 	w.spend(rt.Cost)
 	w.addSims(w.grid.Rooms[j])
+	w.refreshLights() // the new room is counted at once
 	return nil
 }
 
@@ -406,6 +415,7 @@ func (w *World) Remove(floor, col int) error {
 	if r, ok := w.grid.RemoveRoomAt(floor, col); ok {
 		w.removeSimsOf(r)
 		w.refund(model.RoomTypes[r.Type].Cost)
+		w.refreshLights() // room indices shifted
 		return nil
 	}
 	if !w.grid.IsBuilt(floor, col) {
@@ -481,9 +491,7 @@ func sortedTypes() []model.RoomType {
 
 // Builds the client render view.
 func (w *World) Snapshot() Snapshot {
-	w.refreshLights()
-	clk := clockFromSimTime(w.simTime)
-	mod := clk.Hour*60 + clk.Minute
+	mod := w.now().MinuteOfDay()
 
 	rooms := make([]RoomView, 0, len(w.grid.Rooms))
 	for j, r := range w.grid.Rooms {
@@ -498,13 +506,14 @@ func (w *World) Snapshot() Snapshot {
 			Capacity:  rt.Capacity,
 			Seats:     rt.Seats,
 			Habit:     string(rt.Habit),
-			Lit:       w.litRooms[j],
-			Occupants: w.occupants[j],
+			Lit:       w.lit(j),
+			Occupants: w.occupantsOf(j),
 			Alignment: string(r.Alignment),
 			// Same hours that gate visitor spawns.
 			Open:   isOpen(r, mod),
 			Dirty:  r.Dirty,
 			Booked: r.Booked,
+			Trash:  r.Trash,
 		})
 	}
 
@@ -529,7 +538,6 @@ func (w *World) Snapshot() Snapshot {
 	for _, r := range w.grid.Ramps {
 		ramps = append(ramps, RampView{
 			Floor: r.Floor, Col: r.Col, Width: model.RampWidth,
-			DownRight: r.DownRight(),
 		})
 	}
 	below := make([][]bool, len(w.grid.Below))
@@ -551,7 +559,7 @@ func (w *World) Snapshot() Snapshot {
 	return Snapshot{
 		Type:       "snapshot",
 		Tick:       w.tick,
-		Clock:      clockFromSimTime(w.simTime),
+		Clock:      w.now(),
 		Money:      w.money,
 		Stars:      w.stars,
 		Population: w.population(),
@@ -607,13 +615,25 @@ func (w *World) seated(p *sim) bool {
 	return p.pause > 0
 }
 
+// Lighting of one room. False until it is counted.
+func (w *World) lit(j int) bool {
+	return j >= 0 && j < len(w.litRooms) && w.litRooms[j]
+}
+
+// Sims at home in one room. Zero until counted.
+func (w *World) occupantsOf(j int) int {
+	if j < 0 || j >= len(w.occupants) {
+		return 0
+	}
+	return w.occupants[j]
+}
+
 // Recomputes room lights, then who sits in the dark.
 func (w *World) refreshLights() {
-	clk := clockFromSimTime(w.simTime)
-	weekday := isWeekday(clk.Day)
-	mod := clk.Hour*60 + clk.Minute
+	c := w.now()
+	rooms := w.grid.Rooms
+	w.occupants = tally(w.occupants, len(rooms))
 
-	w.occupants = make([]int, len(w.grid.Rooms))
 	for _, p := range w.sims {
 		if p.state != statePresent {
 			continue
@@ -622,13 +642,24 @@ func (w *World) refreshLights() {
 			w.occupants[j]++
 		}
 	}
-	w.litRooms = make([]bool, len(w.grid.Rooms))
-	for j, r := range w.grid.Rooms {
-		w.litRooms[j] = lit(r, weekday, mod, w.occupants[j] > 0)
+	if len(w.litRooms) != len(rooms) {
+		w.litRooms = make([]bool, len(rooms))
+	}
+	for j, r := range rooms {
+		w.litRooms[j] = lit(r, c.Weekday(), c.MinuteOfDay(), w.occupants[j] > 0)
 	}
 	for _, p := range w.sims {
 		w.markLight(p)
 	}
+}
+
+// An empty count of n rooms, reusing the old one.
+func tally(old []int, n int) []int {
+	if len(old) != n {
+		return make([]int, n)
+	}
+	clear(old)
+	return old
 }
 
 // Sets one sim's light state from their room.
@@ -638,7 +669,7 @@ func (w *World) markLight(p *sim) {
 		return
 	}
 	j := w.grid.RoomAt(int(math.Round(p.y)), int(math.Round(p.x)))
-	if j < 0 || j >= len(w.litRooms) || w.litRooms[j] {
+	if j < 0 || w.lit(j) {
 		return
 	}
 	p.dark = true

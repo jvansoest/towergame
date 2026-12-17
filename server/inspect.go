@@ -25,7 +25,7 @@ func (w *World) InspectCell(floor, col int) (Inspection, error) {
 			Type:  "inspect",
 			Title: "Car ramp",
 			Lines: []string{
-				fmt.Sprintf("Floor %d, sloping %s", r.Floor, rampSide(r)),
+				fmt.Sprintf("Floor %d, up to the right", r.Floor),
 				fmt.Sprintf("Cars in the garage: %d", len(w.vehicles)),
 			},
 		}, nil
@@ -68,14 +68,6 @@ func (w *World) roomCard(r model.Room) Inspection {
 	lines = append(lines, "Alignment: "+string(r.Alignment))
 	lines = append(lines, w.stayLines(r, rt)...)
 	return Inspection{Type: "inspect", Title: rt.Name, Lines: lines}
-}
-
-// Which way a ramp run slants down.
-func rampSide(r model.Ramp) string {
-	if r.DownRight() {
-		return "down to the right"
-	}
-	return "down to the left"
 }
 
 // Rent, cleanliness, and noise lines for a room.
@@ -129,14 +121,28 @@ func (w *World) stayLines(r model.Room, rt model.RoomType) []string {
 			fmt.Sprintf("Fee: $%d per car", parkFee))
 	}
 	if rt.Category == model.CategoryService {
-		maids := 0
-		for _, p := range w.sims {
-			if p.prof == profMaid && p.homeF == r.Floor &&
-				p.homeC >= r.Col && p.homeC < r.Col+rt.Width {
-				maids++
-			}
+		// The disposal card, then the maids' card.
+		if rt.TrashMax > 0 {
+			lines = append(lines, fmt.Sprintf("Trash: %d / %d", r.Trash, rt.TrashMax),
+				fmt.Sprintf("Pickup: $%d per unit", trashFeePerUnit))
 		}
-		lines = append(lines, fmt.Sprintf("Maids: %d", maids))
+		if rt.Capacity > 0 {
+			maids := 0
+			for _, p := range w.sims {
+				if p.prof == profMaid && p.homeF == r.Floor &&
+					p.homeC >= r.Col && p.homeC < r.Col+rt.Width {
+					maids++
+				}
+			}
+			lines = append(lines, fmt.Sprintf("Maids: %d", maids),
+				fmt.Sprintf("Trash: %d%%", r.Trash))
+		}
+	}
+	if rt.Category == model.CategoryFood || rt.Category == model.CategoryRetail {
+		lines = append(lines, fmt.Sprintf("Trash: %d%%", r.Trash))
+		if r.Trash >= trashFull {
+			lines = append(lines, "Status: closed")
+		}
 	}
 	return lines
 }

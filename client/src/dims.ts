@@ -16,6 +16,12 @@ export const TABLE_Z = PROP_Z - 0.1; // tabletops
 export const SIM_Z = 1; // people
 export const FRONT_Z = 1.6; // stairs, shafts, cars
 
+// Escalator lanes. The up belt rides nearer the camera,
+// the down belt keeps the walking lane behind it.
+export const ESC_DOWN_Z = SIM_Z;
+export const ESC_LANES = 1.4; // up lane to down lane
+export const ESC_UP_Z = ESC_DOWN_Z + ESC_LANES;
+
 // Bar counter, front to back.
 export const BAR_W = 0.8;
 export const BAR_H = 1;

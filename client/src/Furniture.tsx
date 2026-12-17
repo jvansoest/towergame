@@ -139,6 +139,7 @@ export function Bar({
 // if any. Rooms and cards share this.
 export function counterFor(type: string): string | undefined {
   if (type === "shop") return "counter";
+  if (type === "casino") return "counter";
   if (type === "fastfood") return "fastcounter";
   return undefined;
 }

@@ -28,7 +28,7 @@ func garageWorld(t *testing.T) *World {
 // Cars drive in, park, leave, and pay.
 func TestCarsParkAndPay(t *testing.T) {
 	w := garageWorld(t)
-	if err := w.Place("parking", -1, 18, model.AlignNeutral); err != nil {
+	if err := w.Place("parking", -1, 2, model.AlignNeutral); err != nil {
 		t.Fatal(err)
 	}
 	before := w.money
@@ -53,7 +53,7 @@ func TestCarsParkAndPay(t *testing.T) {
 	}
 }
 
-// Both rows work, on the side each run points to.
+// Both rows work, on the runs' low side.
 func TestRoutesFollowRunDirection(t *testing.T) {
 	w := garageWorld(t)
 	if err := w.Place("parking", -2, 6, model.AlignNeutral); err != nil {
@@ -64,11 +64,11 @@ func TestRoutesFollowRunDirection(t *testing.T) {
 	if !ok {
 		t.Fatal("no route to the lower garage")
 	}
-	// Street, the two run ends, then the slot.
-	if len(path) != 4 || path[0].y != 0 || path[len(path)-1].y != -2 {
+	// Street, the two run ends, the floor crossing, the slot.
+	if len(path) != 5 || path[0].y != 0 || path[len(path)-1].y != -2 {
 		t.Fatalf("route %+v", path)
 	}
-	if err := w.Place("parking", -1, 2, model.AlignNeutral); err != nil {
+	if err := w.Place("parking", -1, 18, model.AlignNeutral); err != nil {
 		t.Fatal(err)
 	}
 	wrong := w.grid.Rooms[1]
@@ -80,7 +80,7 @@ func TestRoutesFollowRunDirection(t *testing.T) {
 // Two slots hold two cars, never three.
 func TestSlotsFillOnce(t *testing.T) {
 	w := garageWorld(t)
-	if err := w.Place("parking", -1, 18, model.AlignNeutral); err != nil {
+	if err := w.Place("parking", -1, 2, model.AlignNeutral); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 30*80; i++ {
@@ -101,7 +101,7 @@ func TestSlotsFillOnce(t *testing.T) {
 // Removing the garage clears its cars.
 func TestGarageGoneClearsCars(t *testing.T) {
 	w := garageWorld(t)
-	if err := w.Place("parking", -1, 18, model.AlignNeutral); err != nil {
+	if err := w.Place("parking", -1, 2, model.AlignNeutral); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 30*30 && len(w.vehicles) == 0; i++ {
@@ -110,7 +110,7 @@ func TestGarageGoneClearsCars(t *testing.T) {
 	if len(w.vehicles) == 0 {
 		t.Fatal("no car came")
 	}
-	if err := w.Remove(-1, 18); err != nil {
+	if err := w.Remove(-1, 2); err != nil {
 		t.Fatal(err)
 	}
 	w.Step(1.0 / 30)

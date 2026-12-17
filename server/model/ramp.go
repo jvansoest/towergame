@@ -3,33 +3,24 @@ package model
 import "fmt"
 
 // A car ramp winds down through the basement, one floor
-// a run. Each run crosses its own floor's row, slanting
-// from the top of the row to the floor, and the next run
-// turns back the other way.
+// a run. Each run crosses its own floor's row, high at
+// the right and low at the left; between runs the car
+// crosses the floor back to the right.
 const RampWidth = 8
 
 // One run of a car ramp.
 type Ramp struct {
-	Floor int `json:"floor"` // the row it crosses, below ground
-	Col   int `json:"col"`   // leftmost cell
+	Floor int // the row it crosses, below ground
+	Col   int // leftmost cell
 }
-
-// Whether the run slants down toward the right.
-func (r Ramp) DownRight() bool { return r.Floor%2 != 0 }
 
 // Column where the run starts, at the top of its row.
 func (r Ramp) TopCol() int {
-	if r.DownRight() {
-		return r.Col
-	}
 	return r.Col + RampWidth - 1
 }
 
 // Column where the run ends, on the floor of its row.
 func (r Ramp) BottomCol() int {
-	if r.DownRight() {
-		return r.Col + RampWidth - 1
-	}
 	return r.Col
 }
 
@@ -41,16 +32,6 @@ func (g *Grid) RampAt(floor, col int) (Ramp, bool) {
 		}
 	}
 	return Ramp{}, false
-}
-
-// Whether a run sits below this one, in the same chain.
-func (g *Grid) RampBelow(r Ramp) bool {
-	for _, o := range g.Ramps {
-		if o.Floor == r.Floor-1 && o.Col == r.Col {
-			return true
-		}
-	}
-	return false
 }
 
 // Places one run after validation. The first run opens
@@ -88,7 +69,7 @@ func (g *Grid) PlaceRamp(floor, col int) error {
 		if g.Built[0][next.TopCol()] {
 			return fmt.Errorf("the ramp must open onto the street")
 		}
-	} else if _, ok := g.RampAt(floor+1, col); !ok || !g.hasRun(floor+1, col) {
+	} else if !g.hasRun(floor+1, col) {
 		return fmt.Errorf("continue the ramp below the last run")
 	}
 	g.Ramps = append(g.Ramps, next)
@@ -111,7 +92,7 @@ func (g *Grid) RemoveRampAt(floor, col int) (Ramp, bool, error) {
 	if !ok {
 		return Ramp{}, false, nil
 	}
-	if g.RampBelow(r) {
+	if g.hasRun(r.Floor-1, r.Col) {
 		return r, false, fmt.Errorf("remove the ramp below first")
 	}
 	for i, o := range g.Ramps {

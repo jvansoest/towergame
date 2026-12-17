@@ -67,7 +67,7 @@ const Game = () => {
       {grid && <Tower grid={grid} />}
       {grid && preview && <ShaftGhost grid={grid} drag={preview} />}
       {grid && <ElevatorCars gridWidth={grid.width} />}
-      {grid && <Vehicles gridWidth={grid.width} />}
+      {grid && <Vehicles gridWidth={grid.width} ramps={grid.ramps} />}
       {grid && <Tunnel grid={grid} />}
       {grid && <Train grid={grid} />}
 

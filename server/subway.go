@@ -33,7 +33,7 @@ type train struct {
 // The subway station room, if built.
 func (w *World) station() (model.Room, bool) {
 	for _, r := range w.grid.Rooms {
-		if r.Type == "subway" {
+		if r.Type == model.RoomSubway {
 			return r, true
 		}
 	}
@@ -115,8 +115,7 @@ func (w *World) unloadTrain(mod int) {
 		if spot < 0 {
 			continue
 		}
-		w.addVisitor(r, spot)
-		p := w.sims[len(w.sims)-1]
+		p := w.addVisitor(r, spot)
 		p.subway = true
 		p.pace = 2 // a long way to walk
 	}

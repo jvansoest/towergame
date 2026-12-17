@@ -12,6 +12,9 @@ func TestEscalatorCostsAndRefunds(t *testing.T) {
 	for c := 0; c < 12; c++ {
 		w.grid.Built[0][c] = true
 	}
+	for c := 2; c < 6; c++ {
+		w.grid.Built[1][c] = true
+	}
 	before := w.money
 	if err := w.PlaceEscalator(0, 2); err != nil {
 		t.Fatal(err)

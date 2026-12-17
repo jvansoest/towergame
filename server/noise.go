@@ -15,6 +15,9 @@ const (
 
 // Whether a shop or diner takes customers now.
 func isOpen(r model.Room, mod int) bool {
+	if r.Trash >= trashFull {
+		return false // bins full, doors shut
+	}
 	if model.RoomTypes[r.Type].Late {
 		return mod >= lateOpen || mod < lateClose
 	}

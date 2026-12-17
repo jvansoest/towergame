@@ -4,15 +4,25 @@ import "testing"
 
 func TestPlaceStair(t *testing.T) {
 	g := NewGrid(40, 10)
+	// Bare ground has nothing behind the stair.
+	if err := g.PlaceStair(0, 0); err == nil {
+		t.Fatal("want a backing error on bare ground")
+	}
+	for f := 0; f < 2; f++ {
+		for c := 0; c < 4; c++ {
+			if err := g.BuildBase(f, c); err != nil {
+				t.Fatalf("base (%d,%d): %v", f, c, err)
+			}
+		}
+	}
 	if err := g.PlaceStair(0, 0); err != nil {
-		t.Fatalf("ground stair: %v", err)
+		t.Fatalf("backed stair: %v", err)
 	}
 	if len(g.Stairs) != 1 {
 		t.Fatalf("want 1 stair, got %d", len(g.Stairs))
 	}
-	// The stair built both floors.
 	if !g.Built[0][0] || !g.Built[1][0] {
-		t.Fatal("stair should build both floors")
+		t.Fatal("stair rows should be built")
 	}
 }
 
@@ -26,7 +36,8 @@ func TestStairNeedsSupport(t *testing.T) {
 func TestStairCoexistsWithRoom(t *testing.T) {
 	g := NewGrid(40, 10)
 	g.Place("office", 0, 0) // spans cols 0..8 on floor 0
-	// Stairs are a front layer, so a room behind is fine.
+	g.Place("office", 1, 0) // the rooms back the whole stair
+	// Stairs are a front layer, so rooms behind are fine.
 	if err := g.PlaceStair(0, 2); err != nil {
 		t.Fatalf("stair over a room should be allowed: %v", err)
 	}
@@ -34,7 +45,13 @@ func TestStairCoexistsWithRoom(t *testing.T) {
 
 func TestStairOverlapsStair(t *testing.T) {
 	g := NewGrid(40, 10)
+	for f := 0; f < 2; f++ {
+		for c := 0; c < 8; c++ {
+			g.BuildBase(f, c)
+		}
+	}
 	g.PlaceStair(0, 0)
+	// Both runs are backed; overlap blocks this.
 	if err := g.PlaceStair(0, 2); err == nil {
 		t.Fatal("want stair overlap error, got nil")
 	}
@@ -46,7 +63,9 @@ func TestRemoveStairOnEitherRow(t *testing.T) {
 	g := NewGrid(40, 10)
 	for c := 0; c < 4; c++ {
 		g.BuildBase(0, c)
+		g.BuildBase(1, c)
 		g.BuildBase(0, c+10)
+		g.BuildBase(1, c+10)
 	}
 	if err := g.PlaceStair(0, 0); err != nil {
 		t.Fatalf("stair one: %v", err)

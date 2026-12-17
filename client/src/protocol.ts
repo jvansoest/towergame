@@ -17,6 +17,7 @@ export type RoomView = {
   alignment?: string; // neutral, good, or triad
   dirty?: boolean; // hotel room awaits a maid
   booked?: boolean; // hotel room has guests
+  trash?: number; // bin fill, 0..100
 };
 
 export type StairView = {
@@ -32,7 +33,6 @@ export type RampView = {
   floor: number; // the row it crosses, below ground
   col: number;
   width: number;
-  downRight: boolean; // slants toward the right
 };
 
 // The subway train, while it runs.
@@ -80,6 +80,7 @@ export type RoomTypeView = {
   stars?: number; // rating needed to build
   slots?: number; // cars a garage holds
   underground?: boolean; // built below ground only
+  trashMax?: number; // trash units a disposal holds
 };
 
 export type GridView = {
@@ -150,6 +151,7 @@ export type Report = {
   leases: number; // offices and homes
   events: number; // VIP rewards, less penalties
   upkeep: number;
+  garbage: number; // weekly trash pickup
   net: number;
   money: number;
 };

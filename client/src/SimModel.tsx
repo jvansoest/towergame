@@ -11,6 +11,8 @@ import { simTargets } from "./simsFeed";
 import { setHover, clearHover } from "./store";
 import {
   CELL_H,
+  ESC_DOWN_Z,
+  ESC_UP_Z,
   FLOOR_T,
   HIP_STAND,
   SEAT_H,
@@ -71,6 +73,7 @@ export default function SimModel({
   const last = useRef<{ x: number; y: number } | null>(null);
   const lastTarget = useRef<{ x: number; y: number } | null>(null);
   const lastX = useRef(0);
+  const curZ = useRef(SIM_Z); // eased lane, for escalator rides
   const walkAction = useRef<THREE.AnimationAction | null>(null);
   const idleAction = useRef<THREE.AnimationAction | null>(null);
   const walkW = useRef(0);
@@ -149,6 +152,7 @@ export default function SimModel({
       cur.current.x - last.current.x,
       cur.current.y - last.current.y,
     );
+    const dy = cur.current.y - last.current.y;
     last.current.x = cur.current.x;
     last.current.y = cur.current.y;
     // Riders and sitters stand still.
@@ -168,11 +172,20 @@ export default function SimModel({
     // Seated sims drop so their hips meet the seat.
     // Measured from the model's height, not its origin.
     const sitDrop = t.sitting ? SIM_H * (HIP_STAND - SEAT_H) : 0;
+    // Riders take the lane of their belt: up in front of
+    // the walking lane, down in the walking lane itself.
+    const z = t.sitting
+      ? (sitLane(t.x, t.y, t.spot) ?? SIM_Z)
+      : t.gliding && dy > 0
+        ? ESC_UP_Z
+        : ESC_DOWN_Z;
+    if (t.sitting) curZ.current = z;
+    else curZ.current += (z - curZ.current) * Math.min(1, dt * 12);
     // Feet rest on the slab, not on the floor line.
     g.position.set(
       colToX(cur.current.x, gridWidth),
       cur.current.y * CELL_H + FLOOR_T + footY - sitDrop,
-      t.sitting ? (sitLane(t.x, t.y, t.spot) ?? SIM_Z) : SIM_Z,
+      curZ.current,
     );
     poseLegs(legs, t.sitting);
     const dx = t.x - lastX.current;

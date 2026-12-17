@@ -85,25 +85,13 @@ func (w *World) spotsTaken(r model.Room) (map[int]bool, int) {
 }
 
 // Adds one customer, in the room's own style.
-func (w *World) addVisitor(r model.Room, spot int) {
+func (w *World) addVisitor(r model.Room, spot int) *sim {
 	rt := model.RoomTypes[r.Type]
 	col := model.SeatCol(r, spot)
 	if rt.Habit == model.HabitBrowse {
 		col = r.Col + (rt.Width*(spot+1))/(visitorsPer+1)
 	}
-	w.nextID++
-	w.sims = append(w.sims, &sim{
-		id:        w.nextID,
-		category:  rt.Category,
-		prof:      profVisitor,
-		pace:      1,
-		homeF:     r.Floor,
-		homeC:     col,
-		spot:      spot,
-		transient: true,
-		state:     stateOutside,
-		bornAt:    w.simTime,
-	})
+	return w.addCustomer(rt.Category, r.Floor, col, spot)
 }
 
 // Triads come seldom, and stay long.
@@ -179,8 +167,7 @@ func (w *World) spawnTriad() {
 	if spot < 0 {
 		return
 	}
-	w.addVisitor(r, spot)
-	p := w.sims[len(w.sims)-1]
+	p := w.addVisitor(r, spot)
 	p.prof = profTriad
 	p.pace = triadPace
 }

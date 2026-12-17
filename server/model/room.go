@@ -47,6 +47,7 @@ type RoomType struct {
 	Sale        int      `json:"sale,omitempty"`        // per customer served
 	Noise       int      `json:"noise,omitempty"`       // 0 quiet .. 3 loud
 	Late        bool     `json:"late,omitempty"`        // open into the night
+	TrashMax    int      `json:"trashMax,omitempty"`    // trash units it holds
 }
 
 // Room types the rest of the server names directly.
@@ -55,6 +56,8 @@ const (
 	RoomSecurity = "security"
 	RoomMedical  = "medical"
 	RoomSuite    = "hotel_suite"
+	RoomParking  = "parking"
+	RoomSubway   = "subway"
 )
 
 // SimTower-style sizes, tunable. The map key is
@@ -66,6 +69,7 @@ var RoomTypes = map[string]RoomType{
 	"hotel_single":      {Name: "Single Room", Width: 3, Height: 1, Cost: 20000, Capacity: 1, Category: CategoryHotel, Seats: 1, Habit: HabitSit, Rent: 3000},
 	"hotel_suite":       {Name: "Suite", Width: 10, Height: 1, Cost: 100000, Capacity: 3, Category: CategoryHotel, Seats: 3, Habit: HabitSit, Rent: 8000, Stars: 2},
 	"shop":              {Name: "Shop", Width: 12, Height: 1, Cost: 100000, Category: CategoryRetail, Habit: HabitBrowse, Sale: 150},
+	"casino":            {Name: "Casino", Width: 12, Height: 1, Cost: 300000, Category: CategoryRetail, Habit: HabitBrowse, Noise: 2, Late: true, Sale: 400, Stars: 4},
 	"fastfood":          {Name: "Fast Food", Width: 16, Height: 1, Cost: 100000, Category: CategoryFood, Seats: 6, Habit: HabitSit, Noise: 1, Sale: 100},
 	"icecream":          {Name: "Ice Cream Parlour", Width: 3, Height: 1, Cost: 80000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 70, Stars: 2},
 	"izakaya":           {Name: "Izakaya", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 3, Late: true, Sale: 250, Stars: 3},
@@ -73,6 +77,7 @@ var RoomTypes = map[string]RoomType{
 	"pizza":             {Name: "Pizza Place", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 110, Stars: 2},
 	"noodle":            {Name: "Noodle Bar", Width: 3, Height: 1, Cost: 60000, Category: CategoryFood, Seats: 8, Habit: HabitSit, Line: true, Noise: 1, Sale: 90, Stars: 2},
 	"housekeeping":      {Name: "Housekeeping", Width: 6, Height: 1, Cost: 50000, Capacity: 2, Category: CategoryService, Habit: HabitStand, Stars: 2},
+	"garbage":           {Name: "Garbage Disposal", Width: 4, Height: 1, Cost: 60000, Category: CategoryService, Habit: HabitStand, TrashMax: 2000, Underground: true, Stars: 1},
 	"medical":           {Name: "Medical Centre", Width: 6, Height: 1, Cost: 400000, Capacity: 2, Category: CategoryMedical, Habit: HabitBrowse, Sale: 400, Stars: 4},
 	"parking":           {Name: "Parking", Width: 2, Height: 1, Cost: 20000, Category: CategoryParking, Habit: HabitStand, Slots: 2, Underground: true, Stars: 2},
 	"subway":            {Name: "Subway Station", Width: 14, Height: 2, Cost: 400000, Category: CategoryTransit, Habit: HabitStand, Underground: true, Deepest: true, Unique: true, Stars: 4},
@@ -110,16 +115,19 @@ func ValidAlignment(a Alignment) bool {
 
 // A placed room instance.
 type Room struct {
-	Type      string    `json:"type"` // RoomType ID
-	Floor     int       `json:"floor"`
-	Col       int       `json:"col"` // leftmost cell
-	Alignment Alignment `json:"alignment"`
+	Type      string // RoomType ID
+	Floor     int
+	Col       int // leftmost cell
+	Alignment Alignment
 
 	// Hotel state, kept by the server only.
-	Booked  bool `json:"-"` // guests are coming or here
-	Used    bool `json:"-"` // a guest has slept here
-	Dirty   bool `json:"-"` // needs housekeeping
+	Booked  bool // guests are coming or here
+	Used    bool // a guest has slept here
+	Dirty   bool // needs housekeeping
 	Cleaner int  `json:"-"` // maid sim on the way
+
+	// Bin fill, 0..100 for producers, units for disposals.
+	Trash int
 }
 
 // Whether a room's box holds a cell.

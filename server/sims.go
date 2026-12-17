@@ -128,19 +128,39 @@ func (w *World) addSims(r model.Room) {
 		return // guests rent rooms, they do not live here
 	}
 	for i := 0; i < rt.Capacity; i++ {
-		w.nextID++
-		w.sims = append(w.sims, &sim{
-			id:       w.nextID,
+		w.addSim(sim{
 			category: rt.Category,
 			prof:     prof,
 			homeF:    r.Floor,
 			homeC:    model.SeatCol(r, i),
-			state:    stateOutside,
 			shiftIn:  spreadMinutes(scheduleSpread),
 			shiftOut: spreadMinutes(scheduleSpread),
 			lunchAt:  spreadMinutes(lunchSpread),
 		})
 	}
+}
+
+// Gives a sim an id and puts it outside.
+func (w *World) addSim(p sim) *sim {
+	w.nextID++
+	p.id = w.nextID
+	p.state = stateOutside
+	w.sims = append(w.sims, &p)
+	return &p
+}
+
+// Sends one customer or guest to a spot.
+func (w *World) addCustomer(cat model.Category, floor, col, spot int) *sim {
+	return w.addSim(sim{
+		category:  cat,
+		prof:      profVisitor,
+		pace:      1,
+		homeF:     floor,
+		homeC:     col,
+		spot:      spot,
+		transient: true,
+		bornAt:    w.simTime,
+	})
 }
 
 // Schedules and moves every sim.
@@ -150,6 +170,7 @@ func (w *World) stepSims(dt float64) {
 
 	w.manageVisitors(mod)
 	w.manageGuests(mod)
+	w.manageTrash()
 	w.stepMaids(dt)
 	w.refreshNoise(mod)
 

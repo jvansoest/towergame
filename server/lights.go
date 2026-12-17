@@ -8,7 +8,6 @@ const (
 	officeOff   = 17 * 60
 	bedtime     = 23 * 60
 	wakeTime    = 6*60 + 30
-	dayOfMins   = 24 * 60
 	lightSpread = 45 // minutes either side
 	lateSpread  = 90 // some offices work late
 )
@@ -32,8 +31,8 @@ func lit(r model.Room, weekday bool, mod int, busy bool) bool {
 	case model.CategoryResidential, model.CategoryHotel:
 		// People here sleep, so busy keeps no light on.
 		// The dark window wraps midnight.
-		out := (bedtime + roomOffset(r, 3, lightSpread)) % dayOfMins
-		up := (wakeTime + roomOffset(r, 4, lightSpread)) % dayOfMins
+		out := (bedtime + roomOffset(r, 3, lightSpread)) % minutesPerDay
+		up := (wakeTime + roomOffset(r, 4, lightSpread)) % minutesPerDay
 		return !(mod >= out || mod < up)
 
 	case model.CategoryRetail, model.CategoryFood, model.CategoryMedical:

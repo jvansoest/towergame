@@ -30,6 +30,23 @@ func (c *Client) trySend(msg any) {
 	}
 }
 
+// Tells this client why an action failed.
+func (c *Client) fail(err error) {
+	c.trySend(ServerError{Type: "error", Reason: err.Error()})
+}
+
+// Answers one inspect request, or says why not.
+// A refresh stays quiet, so no toast repeats.
+func (c *Client) reply(info Inspection, err error, quiet bool) {
+	if err != nil {
+		if !quiet {
+			c.fail(err)
+		}
+		return
+	}
+	c.trySend(info)
+}
+
 // Reads until the connection closes.
 func (c *Client) readPump(ctx context.Context) {
 	defer func() {

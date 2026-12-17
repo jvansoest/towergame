@@ -50,11 +50,11 @@ func TestRampWinds(t *testing.T) {
 	if err := g.PlaceRamp(-2, 4); err == nil {
 		t.Fatal("a lower run stood with no run above")
 	}
-	g.Built[0][4] = true
+	g.Built[0][4+RampWidth-1] = true
 	if err := g.PlaceRamp(-1, 4); err == nil {
 		t.Fatal("the ramp opened under a built ground cell")
 	}
-	g.Built[0][4] = false
+	g.Built[0][4+RampWidth-1] = false
 	if err := g.PlaceRamp(-1, 4); err != nil {
 		t.Fatalf("first run: %v", err)
 	}
@@ -63,11 +63,11 @@ func TestRampWinds(t *testing.T) {
 	}
 	r1, _ := g.RampAt(-1, 4)
 	r2, _ := g.RampAt(-2, 4)
-	if !r1.DownRight() || r2.DownRight() {
-		t.Fatal("the runs do not turn back on each other")
-	}
-	if r1.BottomCol() != r2.TopCol() {
-		t.Fatalf("run 1 ends at %d, run 2 starts at %d", r1.BottomCol(), r2.TopCol())
+	// Every run slants the same way: high right, low left.
+	// The car crosses the floor between runs.
+	if r1.BottomCol() != r2.BottomCol() || r1.TopCol() != r2.TopCol() {
+		t.Fatalf("runs do not line up: %d..%d then %d..%d",
+			r1.BottomCol(), r1.TopCol(), r2.BottomCol(), r2.TopCol())
 	}
 	if _, ok, err := g.RemoveRampAt(-1, 4); ok || err == nil {
 		t.Fatal("removed a run with another hanging below")

@@ -71,6 +71,15 @@ export default function Sims({ gridWidth }: { gridWidth: number }) {
     return id % OUTFITS.length;
   };
 
+  // Picks a look from floor and column. Basement floors
+  // are negative, and JS modulo keeps the sign, so the
+  // remainder is folded back up before indexing.
+  const outfitAt = (floor: number, col: number) => {
+    const i = (((floor * 31 + col) % OUTFITS.length) + OUTFITS.length) %
+      OUTFITS.length;
+    return wardrobe[i];
+  };
+
   // The four materials every sim shares.
   const looks = useMemo(makeLooks, []);
 
@@ -110,7 +119,7 @@ export default function Sims({ gridWidth }: { gridWidth: number }) {
               gltf={gltf}
               scale={scale}
               footY={footY}
-              outfit={wardrobe[(r.floor * 31 + r.col) % OUTFITS.length]}
+              outfit={outfitAt(r.floor, r.col)}
               looks={looks}
             />
           );

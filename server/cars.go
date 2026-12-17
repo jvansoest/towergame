@@ -62,13 +62,16 @@ func (w *World) routeTo(pr model.Room, slot int) ([]vec, bool) {
 			}
 			pts = append(pts, vec{float64(r.BottomCol()), float64(f)})
 			last = r
+			// Across the floor to the next run's top.
+			if f > pr.Floor {
+				pts = append(pts, vec{float64(r.TopCol()), float64(f)})
+			}
 		}
 		if !ok {
 			continue
 		}
 		// The room lies beyond the run's low end.
-		if last.DownRight() && pr.Col < cc+model.RampWidth ||
-			!last.DownRight() && pr.Col+rt.Width > cc {
+		if pr.Col+rt.Width > cc {
 			continue
 		}
 		slotX := float64(pr.Col + slot)
@@ -120,7 +123,7 @@ func (w *World) manageCars(mod int) {
 			}
 			w.nextID++
 			w.vehicles = append(w.vehicles, &vehicle{
-				id: w.nextID, x: path[0].x, y: path[0].y, dir: 1,
+				id: w.nextID, x: path[0].x, y: path[0].y, dir: -1,
 				path: path, idx: 1, phase: carArriving,
 				floor: r.Floor, col: r.Col, slot: s,
 			})
@@ -135,7 +138,7 @@ func (w *World) stepCars(dt float64) {
 	kept := w.vehicles[:0]
 	for _, v := range w.vehicles {
 		if i := w.grid.RoomAt(v.floor, v.col); i < 0 ||
-			w.grid.Rooms[i].Type != "parking" {
+			w.grid.Rooms[i].Type != model.RoomParking {
 			continue // the garage is gone
 		}
 		if v.phase == carParked {
@@ -146,8 +149,7 @@ func (w *World) stepCars(dt float64) {
 			continue
 		}
 		if w.drive(v, dt) && v.phase == carLeaving {
-			w.money += parkFee
-			w.books.sales += parkFee
+			w.earn(&w.books.sales, parkFee)
 			continue // out of the garage
 		}
 		kept = append(kept, v)

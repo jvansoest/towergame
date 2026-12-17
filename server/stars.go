@@ -47,10 +47,10 @@ func (w *World) earnedStars() int {
 		if pop < starPeople[s-1] {
 			break
 		}
-		if s >= securityStar && !w.hasRoom("security") {
+		if s >= securityStar && !w.hasRoom(model.RoomSecurity) {
 			break
 		}
-		if s >= medicalStar && !w.hasRoom("medical") {
+		if s >= medicalStar && !w.hasRoom(model.RoomMedical) {
 			break
 		}
 		if s >= profitStar && !w.profitable {

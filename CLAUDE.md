@@ -111,7 +111,7 @@ Money: start 2,000,000. Base 500, stair 5,000, elevator 100,000.
 | c -> s | `message` | `{text}` | chat |
 | s -> c | `snapshot` | `{tick, clock, money, stars, population, grid, types}` | full state after each change |
 | s -> c | `sims` | `{sims, cars, vehicles, train}` | positions, ~10/s |
-| s -> c | `report` | `{quarter, hotel, sales, leases, events, upkeep, net, money}` | books when a quarter closes |
+| s -> c | `report` | `{quarter, hotel, sales, leases, events, upkeep, garbage, net, money}` | books when a quarter closes |
 | s -> c | `chatUpdate` | `{chat}` | full chat log |
 | s -> c | `inspect` | `{title, lines}` | one inspect answer |
 | s -> c | `error` | `{reason}` | why an action failed |

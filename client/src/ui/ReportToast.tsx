@@ -31,8 +31,9 @@ export default function ReportToast() {
     ["Sales", rep.sales],
     ["Hotel", rep.hotel],
     ["Events", rep.events],
-    ["Upkeep", -rep.upkeep],
   ];
+  if (rep.garbage) rows.push(["Garbage", -rep.garbage]);
+  rows.push(["Upkeep", -rep.upkeep]);
   return (
     <div className="report" onClick={() => setRep(null)}>
       <div className="report__title">Quarter {rep.quarter}</div>

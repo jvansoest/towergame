@@ -11,14 +11,9 @@ const (
 
 // A staircase connecting two floors.
 type Stair struct {
-	Floor     int  `json:"floor"` // bottom floor
-	Col       int  `json:"col"`
-	Escalator bool `json:"escalator,omitempty"` // moves both ways by itself
-}
-
-// Center column (cell-center), used by pathfinding.
-func (s Stair) CenterCol() float64 {
-	return float64(s.Col) + float64(StairWidth)/2 - 0.5
+	Floor     int // bottom floor
+	Col       int
+	Escalator bool // moves both ways by itself
 }
 
 // Bottom of the run, where the climb starts.
@@ -53,6 +48,18 @@ func (g *Grid) placeRun(floor, col int, escalator bool) error {
 			return fmt.Errorf("no support below column %d", c)
 		}
 	}
+	// Stairs back onto base or a room.
+	for f := floor; f < floor+StairHeight; f++ {
+		for c := col; c < col+StairWidth; c++ {
+			if !g.IsBuilt(f, c) {
+				kind := "stair"
+				if escalator {
+					kind = "escalator"
+				}
+				return fmt.Errorf("build base or a room behind the %s first", kind)
+			}
+		}
+	}
 	// Stairs sit in front of rooms, so rooms behind them are allowed.
 	for _, s := range g.Stairs {
 		if overlaps(col, StairWidth, floor, StairRise, s.Col, StairWidth, s.Floor, StairRise) {
@@ -82,10 +89,10 @@ type ShaftID int
 
 // A vertical elevator shaft from the ground up.
 type Elevator struct {
-	ID     ShaftID `json:"id"`
-	Bottom int     `json:"bottom"`
-	Top    int     `json:"top"`
-	Col    int     `json:"col"`
+	ID     ShaftID
+	Bottom int
+	Top    int
+	Col    int
 }
 
 // Center column (cell-center), used by pathfinding.

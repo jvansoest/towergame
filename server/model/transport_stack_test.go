@@ -8,6 +8,11 @@ func TestStackedStairs(t *testing.T) {
 	for c := 0; c < 20; c++ {
 		g.Built[0][c] = true
 	}
+	// Backing for the stacked runs and landings.
+	for c := 2; c < 7; c++ {
+		g.BuildBase(1, c)
+		g.BuildBase(2, c)
+	}
 	if err := g.PlaceStair(0, 2); err != nil {
 		t.Fatalf("first stair: %v", err)
 	}

@@ -125,6 +125,7 @@ type RoomView struct {
 	Alignment string `json:"alignment"`
 	Dirty     bool   `json:"dirty"`  // hotel room awaits a maid
 	Booked    bool   `json:"booked"` // hotel room has guests
+	Trash     int    `json:"trash,omitempty"` // bin fill, 0..100
 }
 
 // The books for one quarter, sent when it closes.
@@ -136,16 +137,16 @@ type Report struct {
 	Leases  int    `json:"leases"` // offices and homes
 	Events  int    `json:"events"` // VIP rewards, less penalties
 	Upkeep  int    `json:"upkeep"`
+	Garbage int    `json:"garbage"` // weekly trash pickup
 	Net     int    `json:"net"`
 	Money   int    `json:"money"`
 }
 
 // One run of a car ramp, with geometry.
 type RampView struct {
-	Floor     int  `json:"floor"`
-	Col       int  `json:"col"`
-	Width     int  `json:"width"`
-	DownRight bool `json:"downRight"` // slants toward the right
+	Floor int `json:"floor"`
+	Col   int `json:"col"`
+	Width int `json:"width"`
 }
 
 // One car in the garage or on its ramp.

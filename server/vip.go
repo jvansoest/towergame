@@ -53,7 +53,7 @@ func (w *World) vipActive() bool {
 // A clean, empty suite, or -1.
 func (w *World) vipSuite() int {
 	for j, r := range w.grid.Rooms {
-		if r.Type == "hotel_suite" && !r.Booked && !r.Dirty {
+		if r.Type == model.RoomSuite && !r.Booked && !r.Dirty {
 			return j
 		}
 	}
@@ -64,36 +64,22 @@ func (w *World) vipSuite() int {
 func (w *World) bookVIP(j int) {
 	r := &w.grid.Rooms[j]
 	r.Booked = true
-	w.nextID++
-	w.sims = append(w.sims, &sim{
-		id:        w.nextID,
-		category:  model.CategoryHotel,
-		prof:      profVIP,
-		pace:      2, // more patient than most
-		homeF:     r.Floor,
-		homeC:     model.SeatCol(*r, 0),
-		transient: true,
-		state:     stateOutside,
-		bornAt:    w.simTime,
-	})
+	p := w.addCustomer(model.CategoryHotel, r.Floor, model.SeatCol(*r, 0), 0)
+	p.prof = profVIP
+	p.pace = 2 // more patient than most
 }
 
 // Judges the visit as the VIP leaves.
 func (w *World) vipVerdict(p *sim) {
 	switch {
 	case !p.stayed:
-		w.vipMoney(-vipPenalty)
+		w.earn(&w.books.events, -vipPenalty)
 		w.PostMessage("The VIP gave up waiting and left.")
 	case p.disturbed || p.peak >= calmStress:
-		w.vipMoney(-vipPenalty)
+		w.earn(&w.books.events, -vipPenalty)
 		w.PostMessage("The VIP left unhappy.")
 	default:
-		w.vipMoney(vipReward)
+		w.earn(&w.books.events, vipReward)
 		w.PostMessage("The VIP was delighted with the tower!")
 	}
-}
-
-func (w *World) vipMoney(n int) {
-	w.money += n
-	w.books.events += n
 }

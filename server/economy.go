@@ -24,11 +24,12 @@ const (
 
 // Money moved so far this quarter, by kind.
 type ledger struct {
-	hotel  int // guest rent
-	sales  int // customers
-	leases int
-	events int // VIP rewards and penalties
-	upkeep int
+	hotel   int // guest rent
+	sales   int // customers
+	leases  int
+	events  int // VIP rewards and penalties
+	upkeep  int
+	garbage int // weekly trash pickup
 }
 
 // Whether the budget covers a price.
@@ -57,7 +58,12 @@ func (w *World) sell(p *sim) {
 	if j < 0 {
 		return
 	}
-	w.earn(&w.books.sales, model.RoomTypes[w.grid.Rooms[j].Type].Sale)
+	rt := model.RoomTypes[w.grid.Rooms[j].Type]
+	w.earn(&w.books.sales, rt.Sale)
+	// Serving customers fills the bins.
+	if rt.Category == model.CategoryFood || rt.Category == model.CategoryRetail {
+		w.grid.Rooms[j].Trash += trashPerSale
+	}
 }
 
 // How much of its lease a room pays. Tenants who
@@ -101,6 +107,7 @@ func (w *World) upkeep() int {
 
 // Collects leases, pays upkeep, and files the report.
 func (w *World) closeQuarter() {
+	w.collectTrash()
 	for _, r := range w.grid.Rooms {
 		if lease := model.RoomTypes[r.Type].Lease; lease > 0 {
 			w.books.leases += int(float64(lease) * w.leaseShare(r))
@@ -108,8 +115,8 @@ func (w *World) closeQuarter() {
 	}
 	w.books.upkeep = w.upkeep()
 	// Rent, sales, and events were paid as they happened.
-	// Only leases less upkeep settles now.
-	net := w.books.leases - w.books.upkeep
+	// Only leases less upkeep and garbage settles now.
+	net := w.books.leases - w.books.upkeep - w.books.garbage
 	w.money += net
 	total := net + w.books.hotel + w.books.sales + w.books.events
 	w.quarter++
@@ -122,6 +129,7 @@ func (w *World) closeQuarter() {
 		Leases:  w.books.leases,
 		Events:  w.books.events,
 		Upkeep:  w.books.upkeep,
+		Garbage: w.books.garbage,
 		Net:     total,
 		Money:   w.money,
 	}

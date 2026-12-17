@@ -269,6 +269,38 @@ const PAINTERS: Record<string, Draw | Draw[]> = {
     box(g, w - 3 * s, h * 0.12, 3 * s, base - h * 0.12, "#3d434c");
   },
 
+  // A compactor bay: dumpsters under a wall chute,
+  // hazard stripes along the floor line.
+  garbage: (g, w, h) => {
+    box(g, 0, 0, w, h, "#565c66"); // wall
+    const base = h * 0.86;
+    box(g, 0, base, w, h - base, "#33373f"); // floor
+    box(g, 0, h * 0.06, w, h * 0.05, "#2c3037"); // beam
+    const s = h / 34;
+    // Hazard stripe strip along the floor line.
+    const band = 3 * s;
+    const step = 3 * s;
+    for (let x = -band, i = 0; x < w + band; x += step, i++) {
+      box(g, x, base - band, step, band, i % 2 ? "#f2d675" : "#3f4136");
+    }
+    // Steel chute in the wall, upper right.
+    box(g, w * 0.74, h * 0.16, 8 * s, 8 * s, "#8f97a3");
+    box(g, w * 0.74 + 2 * s, h * 0.16 + 8 * s, 4 * s, 4 * s, "#767d89");
+    // Two dumpsters with lids and wheels.
+    for (const [x, dw] of [
+      [0.08, 12],
+      [0.4, 10],
+    ] as const) {
+      const dwW = dw * s;
+      const dwY = base - 9 * s;
+      box(g, w * x, dwY, dwW, 9 * s, "#3f6f3f"); // body
+      box(g, w * x - s, dwY - 2 * s, dwW + 2 * s, 2 * s, "#22301f"); // lid
+      box(g, w * x + 2 * s, dwY + 2 * s, dwW - 4 * s, 3 * s, "#356035"); // door
+      box(g, w * x + 1 * s, base - 1.5 * s, 2 * s, 1.5 * s, "#1c1e22"); // wheels
+      box(g, w * x + dwW - 3 * s, base - 1.5 * s, 2 * s, 1.5 * s, "#1c1e22");
+    }
+  },
+
   // A clinic: a red cross, two beds, a cabinet.
   medical: (g, w, h) => {
     const base = homeShell(g, w, h, "#e6f2f0", "#7fa8a3");
@@ -353,6 +385,27 @@ const PAINTERS: Record<string, Draw | Draw[]> = {
     acrossSpan(26 * s, w - 26 * s, 22 * s, (x) =>
       shelfUnit(g, x, base, s, goods),
     );
+  },
+
+  // Green felt, gold trim, and slots.
+  casino: (g, w, h) => {
+    const base = homeShell(g, w, h, "#16241c", "#3d2a4f");
+    const s = h / 34;
+    box(g, 0, 0, w, 4 * s, "#621a26"); // valance
+    box(g, 0, 4 * s, w, s * 0.8, "#d9b24a"); // gold trim
+    // Gold diamonds across the felt.
+    acrossSpan(4 * s, w - 6 * s, 7 * s, (x) => {
+      box(g, x, 8 * s, 2.4 * s, 2.4 * s, "#d9b24a");
+      box(g, x + 0.7 * s, 7.4 * s, s, 3.6 * s, "#e8c96a");
+    });
+    // A row of slot machines.
+    acrossSpan(5 * s, w - 8 * s, 9 * s, (x) => {
+      box(g, x, base - 13 * s, 4 * s, 13 * s, "#7c1f2b"); // cabinet
+      box(g, x + 0.6 * s, base - 12 * s, 2.8 * s, 4.5 * s, "#9fd0e6"); // screen
+      box(g, x + 0.6 * s, base - 6.5 * s, 2.8 * s, 2 * s, "#e8c96a"); // buttons
+      box(g, x + 4 * s, base - 11.5 * s, 0.8 * s, 3 * s, "#d9b24a"); // lever
+    });
+    box(g, 0, h - 2.5 * s, w, 2.5 * s, "#6e1420"); // carpet
   },
 
   // One bed, nightstand, and a window.

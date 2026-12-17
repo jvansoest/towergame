@@ -28,7 +28,7 @@ func TestQuarterAddsUp(t *testing.T) {
 		t.Fatalf("got %d reports, want 2", len(reps))
 	}
 	for _, r := range reps {
-		if r.Net != r.Hotel+r.Sales+r.Leases+r.Events-r.Upkeep {
+		if r.Net != r.Hotel+r.Sales+r.Leases+r.Events-r.Upkeep-r.Garbage {
 			t.Fatalf("report does not add up: %+v", r)
 		}
 		if r.Upkeep <= 0 {
@@ -37,8 +37,8 @@ func TestQuarterAddsUp(t *testing.T) {
 		if r.Net <= 0 {
 			t.Fatalf("the starter tower loses money: %+v", r)
 		}
-		t.Logf("quarter %d: hotel %d sales %d leases %d upkeep %d net %d",
-			r.Quarter, r.Hotel, r.Sales, r.Leases, r.Upkeep, r.Net)
+		t.Logf("quarter %d: hotel %d sales %d leases %d upkeep %d garbage %d net %d",
+			r.Quarter, r.Hotel, r.Sales, r.Leases, r.Upkeep, r.Garbage, r.Net)
 	}
 }
 

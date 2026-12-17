@@ -12,10 +12,10 @@ const (
 
 // A step in a route.
 type Waypoint struct {
-	Col   float64 `json:"col"`
-	Floor float64 `json:"floor"`
-	Mode  int     `json:"mode"`
-	Shaft ShaftID `json:"shaft"` // which shaft, for ModeElevator
+	Col   float64
+	Floor float64
+	Mode  int
+	Shaft ShaftID // which shaft, for ModeElevator
 }
 
 // One connector traversal in a route.
